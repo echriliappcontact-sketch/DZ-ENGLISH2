@@ -1,15 +1,15 @@
-const CACHE_NAME = 'dz-english-v4';
+const CACHE_NAME = 'dz-english-v5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=4',
-  './css/auth-admin.css?v=4',
-  './js/study-mode.js?v=4',
-  './js/app.js?v=4',
-  './js/firebase-auth.js?v=4',
-  './data/1am.js?v=4',
-  './data/2am.js?v=4'
+  './css/style.css?v=5',
+  './css/auth-admin.css?v=5',
+  './js/study-mode.js?v=5',
+  './js/app.js?v=5',
+  './js/firebase-auth.js?v=5',
+  './data/1am.js?v=5',
+  './data/2am.js?v=5'
 ];
 
 self.addEventListener('install', (event) => {

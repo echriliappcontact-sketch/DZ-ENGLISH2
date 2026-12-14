@@ -1,5 +1,5 @@
 /* =========================================
-   DZ ENGLISH - Firebase Auth, Profile & Admin
+   DZ ENGLISH - Firebase Auth, Profile, Reset & Admin
    ========================================= */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
@@ -47,6 +47,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+auth.languageCode = "ar";
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
@@ -57,7 +58,9 @@ let isCurrentUserAdmin = false;
 let unsubscribeUserDoc = null;
 let allUsersCache = [];
 let activeAdminFilter = "all";
-let pendingPhotoData = undefined; // undefined = unchanged, "" = removed, "data:image/..." = new photo
+let pendingPhotoData = undefined;
+let forgotCooldownTimer = null;
+let forgotCooldownSeconds = 0;
 
 const els = {
   gate: document.getElementById("auth-gate"),
@@ -96,6 +99,17 @@ const els = {
   userAvatarBox: document.getElementById("user-avatar-box"),
   userShortName: document.getElementById("user-short-name"),
   logoutBtn: document.getElementById("logout-btn"),
+
+  // Forgot Password Modal
+  forgotModal: document.getElementById("forgot-modal"),
+  forgotModalClose: document.getElementById("forgot-modal-close"),
+  forgotModalCancel: document.getElementById("forgot-modal-cancel"),
+  forgotForm: document.getElementById("forgot-form"),
+  forgotEmailInput: document.getElementById("forgot-email-input"),
+  forgotMsg: document.getElementById("forgot-msg"),
+  forgotSendBtn: document.getElementById("forgot-send-btn"),
+  forgotTips: document.getElementById("forgot-tips"),
+  profileForgotCurPwdBtn: document.getElementById("profile-forgot-cur-pwd-btn"),
 
   // Profile Modal
   profileModal: document.getElementById("profile-modal"),
@@ -181,11 +195,13 @@ function hasPasswordProvider(user) {
 }
 
 function showMsg(el, msg, isSuccess = false) {
+  if (!el) return;
   el.textContent = msg;
   el.className = isSuccess ? "auth-success" : "auth-error";
 }
 
 function clearMsg(el) {
+  if (!el) return;
   el.textContent = "";
   el.className = "hidden";
 }
@@ -231,8 +247,7 @@ function compressAvatarFile(file) {
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
 
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
-        resolve(dataUrl);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
       };
       img.src = reader.result;
     };
@@ -325,6 +340,98 @@ function switchAuthTab(mode) {
 
 els.tabLogin.addEventListener("click", () => switchAuthTab("login"));
 els.tabRegister.addEventListener("click", () => switchAuthTab("register"));
+
+/* =========================================
+   FORGOT PASSWORD MODAL & RESET LINK ENGINE
+   ========================================= */
+function startForgotCooldown(seconds = 60) {
+  clearInterval(forgotCooldownTimer);
+  forgotCooldownSeconds = seconds;
+  els.forgotSendBtn.disabled = true;
+  els.forgotSendBtn.textContent = `إعادة الإرسال بعد ${forgotCooldownSeconds} ثانية`;
+
+  forgotCooldownTimer = setInterval(() => {
+    forgotCooldownSeconds -= 1;
+    if (forgotCooldownSeconds <= 0) {
+      clearInterval(forgotCooldownTimer);
+      forgotCooldownTimer = null;
+      els.forgotSendBtn.disabled = false;
+      els.forgotSendBtn.textContent = "إعادة إرسال رابط تغيير كلمة المرور";
+    } else {
+      els.forgotSendBtn.textContent = `إعادة الإرسال بعد ${forgotCooldownSeconds} ثانية`;
+    }
+  }, 1000);
+}
+
+function openForgotModal(prefillEmail = "") {
+  if (!els.forgotModal) return;
+  clearMsg(els.forgotMsg);
+  els.forgotTips.classList.add("hidden");
+  els.forgotEmailInput.value = prefillEmail || els.loginEmail.value.trim() || currentUser?.email || "";
+  if (!forgotCooldownTimer) {
+    els.forgotSendBtn.disabled = false;
+    els.forgotSendBtn.textContent = "إرسال رابط تغيير كلمة المرور";
+  }
+  els.forgotModal.classList.remove("hidden");
+  setTimeout(() => els.forgotEmailInput.focus(), 50);
+}
+
+function closeForgotModal() {
+  els.forgotModal?.classList.add("hidden");
+}
+
+els.forgotBtn?.addEventListener("click", () => openForgotModal(els.loginEmail.value.trim()));
+els.profileForgotCurPwdBtn?.addEventListener("click", () => openForgotModal(currentUser?.email || ""));
+els.forgotModalClose?.addEventListener("click", closeForgotModal);
+els.forgotModalCancel?.addEventListener("click", closeForgotModal);
+els.forgotModal?.addEventListener("click", (e) => {
+  if (e.target === els.forgotModal) closeForgotModal();
+});
+
+els.forgotForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearMsg(els.forgotMsg);
+
+  const email = els.forgotEmailInput.value.trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showMsg(els.forgotMsg, "يرجى إدخال بريد إلكتروني صحيح.");
+    return;
+  }
+
+  els.forgotSendBtn.disabled = true;
+  els.forgotSendBtn.textContent = "جاري إرسال الرابط...";
+  try {
+    const actionCodeSettings = {
+      url: window.location.origin + window.location.pathname,
+      handleCodeInApp: false
+    };
+    try {
+      await sendPasswordResetEmail(auth, email, actionCodeSettings);
+    } catch (innerErr) {
+      if (
+        innerErr?.code === "auth/unauthorized-continue-uri" ||
+        innerErr?.code === "auth/invalid-continue-uri"
+      ) {
+        await sendPasswordResetEmail(auth, email);
+      } else {
+        throw innerErr;
+      }
+    }
+
+    showMsg(
+      els.forgotMsg,
+      `تم إرسال رابط تغيير كلمة المرور إلى (${email}). إذا كان البريد مسجلاً لدينا ستصلك الرسالة خلال لحظات.`,
+      true
+    );
+    els.forgotTips.classList.remove("hidden");
+    window.DZApp?.showToast("تم إرسال رابط تغيير كلمة المرور إلى بريدك.");
+    startForgotCooldown(60);
+  } catch (err) {
+    showMsg(els.forgotMsg, translateFirebaseError(err));
+    els.forgotSendBtn.disabled = false;
+    els.forgotSendBtn.textContent = "إرسال رابط تغيير كلمة المرور";
+  }
+});
 
 /* ---------- Firestore User Document Management ---------- */
 async function ensureUserDocument(user, extraProfile = {}) {
@@ -451,23 +558,9 @@ els.googleBtn.addEventListener("click", async () => {
   }
 });
 
-els.forgotBtn.addEventListener("click", async () => {
-  const email = els.loginEmail.value.trim();
-  clearMsg(els.loginError);
-  if (!email) {
-    showMsg(els.loginError, "اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط على نسيت كلمة المرور.");
-    return;
-  }
-  try {
-    await sendPasswordResetEmail(auth, email);
-    window.DZApp?.showToast("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.");
-  } catch (err) {
-    showMsg(els.loginError, translateFirebaseError(err));
-  }
-});
-
 async function handleLogout() {
   closeProfileModal();
+  closeForgotModal();
   if (unsubscribeUserDoc) {
     unsubscribeUserDoc();
     unsubscribeUserDoc = null;
@@ -1007,4 +1100,4 @@ window.addEventListener("hashchange", () => {
   }
 });
 
-window.DZAuth = { syncProgress, openAdminDashboard, openProfileModal };
+window.DZAuth = { syncProgress, openAdminDashboard, openProfileModal, openForgotModal };

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4" />
-  <link rel="stylesheet" href="css/auth-admin.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/auth-admin.css?v=5" />
 </head>
 <body>
   <!-- MANDATORY AUTH GATE -->
@@ -481,6 +481,7 @@
                 <input id="profile-pwd-current" type="password" class="auth-input" dir="ltr" autocomplete="current-password" />
                 <button type="button" class="pwd-toggle" data-toggle-pwd="profile-pwd-current">إظهار</button>
               </div>
+              <div style="text-align:left; margin-top:5px;"><button id="profile-forgot-cur-pwd-btn" type="button" class="link-btn" style="margin-top:0; font-size:0.78rem;">نسيت كلمة المرور الحالية؟</button></div>
             </div>
             <div class="field-group">
               <label for="profile-pwd-new">كلمة المرور الجديدة</label>
@@ -578,6 +579,39 @@
     </div>
   </div>
 
+  
+  <!-- Forgot Password Modal -->
+  <div id="forgot-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card ar-text">
+      <div class="modal-header">
+        <h3>استعادة كلمة المرور</h3>
+        <button id="forgot-modal-close" class="close-btn" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          أدخل بريدك الإلكتروني المسجّل في المنصة وسنرسل لك رابطًا آمنًا لتعيين كلمة مرور جديدة فورًا.
+        </p>
+        <div id="forgot-msg" class="hidden"></div>
+        <form id="forgot-form">
+          <div class="field-group">
+            <label for="forgot-email-input">البريد الإلكتروني</label>
+            <input id="forgot-email-input" type="email" class="auth-input" dir="ltr" placeholder="name@example.com" required />
+          </div>
+          <button id="forgot-send-btn" type="submit" class="btn-primary auth-submit-btn ar-inline">إرسال رابط تغيير كلمة المرور</button>
+        </form>
+        <div id="forgot-tips" class="reset-tips hidden">
+          <strong>ماذا تفعل الآن؟</strong>
+          <p>1. افتح بريدك الإلكتروني واضغط على رابط إعادة التعيين.</p>
+          <p>2. إذا لم تجد الرسالة في البريد الوارد، تفقد مجلد <strong>الرسائل غير المرغوب فيها (Spam)</strong>.</p>
+          <p>3. بعد تعيين كلمة المرور الجديدة، ارجع إلى هنا وسجّل دخولك مباشرة.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="forgot-modal-cancel" type="button" class="btn-secondary ar-inline">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <footer class="app-footer">
@@ -586,10 +620,10 @@
     </div>
   </footer>
 
-  <script src="data/1am.js?v=4"></script>
-  <script src="data/2am.js?v=4"></script>
-  <script src="js/study-mode.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
-  <script type="module" src="js/firebase-auth.js?v=4"></script>
+  <script src="data/1am.js?v=5"></script>
+  <script src="data/2am.js?v=5"></script>
+  <script src="js/study-mode.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script type="module" src="js/firebase-auth.js?v=5"></script>
 </body>
 </html>

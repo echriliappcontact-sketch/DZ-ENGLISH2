@@ -635,3 +635,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+.reset-tips {
+  margin-top: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-right: 3.5px solid var(--primary);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.83rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+.reset-tips strong {
+  color: var(--text);
+}
