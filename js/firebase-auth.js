@@ -63,6 +63,9 @@ let forgotCooldownTimer = null;
 let forgotCooldownSeconds = 0;
 
 const els = {
+  landingPage: document.getElementById("landing-page"),
+  landingThemeBtn: document.getElementById("landing-theme-btn"),
+  backToLandingBtn: document.getElementById("back-to-landing-btn"),
   gate: document.getElementById("auth-gate"),
   loading: document.getElementById("auth-loading"),
   authBox: document.getElementById("auth-box"),
@@ -794,12 +797,14 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) {
     currentProfileData = null;
     isCurrentUserAdmin = false;
+    document.body.classList.add("is-guest");
     els.adminNavBtn.classList.add("hidden");
     els.userMenuPill.classList.add("hidden");
     els.loading.classList.add("hidden");
     els.bannedBox.classList.add("hidden");
-    els.authBox.classList.remove("hidden");
-    els.gate.classList.remove("hidden");
+    els.authBox.classList.add("hidden");
+    els.gate.classList.add("hidden");
+    els.landingPage?.classList.remove("hidden");
     window.DZApp?.resetLocalSessionState();
     return;
   }
@@ -831,6 +836,8 @@ onAuthStateChanged(auth, async (user) => {
     currentProfileData = data;
 
     if (data.status === "banned" && !isCurrentUserAdmin) {
+      document.body.classList.add("is-guest");
+      els.landingPage?.classList.add("hidden");
       els.loading.classList.add("hidden");
       els.authBox.classList.add("hidden");
       els.bannedBox.classList.remove("hidden");
@@ -840,6 +847,8 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
 
+    document.body.classList.remove("is-guest");
+    els.landingPage?.classList.add("hidden");
     els.loading.classList.add("hidden");
     els.bannedBox.classList.add("hidden");
     els.authBox.classList.add("hidden");
@@ -1100,4 +1109,36 @@ window.addEventListener("hashchange", () => {
   }
 });
 
-window.DZAuth = { syncProgress, openAdminDashboard, openProfileModal, openForgotModal };
+
+/* ---------- Landing Page Navigation & Demo ---------- */
+function openAuthGate(mode = "login") {
+  switchAuthTab(mode);
+  els.loading.classList.add("hidden");
+  els.bannedBox.classList.add("hidden");
+  els.authBox.classList.remove("hidden");
+  els.gate.classList.remove("hidden");
+}
+
+function backToLanding() {
+  if (currentUser) return;
+  els.gate.classList.add("hidden");
+  els.landingPage?.classList.remove("hidden");
+}
+
+document.querySelectorAll("[data-open-auth]").forEach((btn) => {
+  btn.addEventListener("click", () => openAuthGate(btn.dataset.openAuth || "login"));
+});
+
+els.backToLandingBtn?.addEventListener("click", backToLanding);
+
+els.landingThemeBtn?.addEventListener("click", () => {
+  document.getElementById("theme-toggle-btn")?.click();
+});
+
+document.querySelectorAll("[data-landing-speak]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    window.DZApp?.speakText(btn.dataset.landingSpeak, btn);
+  });
+});
+
+window.DZAuth = { syncProgress, openAdminDashboard, openProfileModal, openForgotModal, openAuthGate };

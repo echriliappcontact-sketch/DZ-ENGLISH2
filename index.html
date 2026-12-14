@@ -9,10 +9,323 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=5" />
-  <link rel="stylesheet" href="css/auth-admin.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/auth-admin.css?v=6" />
+  <link rel="stylesheet" href="css/landing.css?v=6" />
 </head>
-<body>
+<body class="is-guest">
+  
+  <!-- PROFESSIONAL LANDING PAGE (BEFORE LOGIN) -->
+  <div id="landing-page" class="landing-page hidden">
+    <nav class="landing-nav">
+      <div class="landing-container landing-nav-inner">
+        <a href="#top" class="landing-brand">
+          <div class="brand-logo">DZ</div>
+          <div>
+            <span class="landing-brand-en">DZ ENGLISH</span>
+            <span class="landing-brand-sub">منصة 1AM و 2AM — الجزائر</span>
+          </div>
+        </a>
+
+        <div class="landing-nav-links">
+          <a href="#landing-features">المميزات</a>
+          <a href="#landing-curriculum">المنهاج الجديد</a>
+          <a href="#landing-focus">وضع التركيز</a>
+          <a href="#landing-steps">كيف تبدأ</a>
+        </div>
+
+        <div class="landing-nav-actions">
+          <button id="landing-theme-btn" type="button" class="icon-btn" aria-label="تبديل المظهر" title="الوضع الليلي / النهاري">
+            <svg class="landing-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="landing-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+          </button>
+          <button type="button" class="btn-secondary ar-inline" data-open-auth="login" style="padding:8px 15px; font-size:0.84rem;">تسجيل الدخول</button>
+          <button type="button" class="btn-primary ar-inline hide-sm-landing" data-open-auth="register" style="padding:8px 16px; font-size:0.84rem;">حساب مجاني</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <section id="top" class="landing-hero">
+      <div class="landing-container landing-hero-grid">
+        <div>
+          <div class="landing-eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>المنهاج الجزائري الجديد &bull; السنة الأولى والثانية متوسط</span>
+          </div>
+          <h1 class="landing-hero-title">
+            أتقن اللغة الإنجليزية بذكاء مع منصة <span class="gradient-text">DZ ENGLISH</span>
+          </h1>
+          <p class="landing-hero-desc">
+            منصة تعليمية تفاعلية مجانية صُممت خصيصًا لتلاميذ <strong>1AM و2AM</strong> في الجزائر: دروس منظمة، مفردات مترجمة مع النطق الصحيح، قواعد مبسطة، اختبارات تشرح لك سبب أخطائك، ووضع تركيز خاص يمنع التشتت أثناء المراجعة.
+          </p>
+
+          <div class="landing-cta-row">
+            <button type="button" class="btn-hero-primary" data-open-auth="register">ابدأ التعلم مجانًا الآن</button>
+            <button type="button" class="btn-hero-secondary" data-open-auth="login">لدي حساب بالفعل</button>
+          </div>
+
+          <div class="landing-trust-metrics">
+            <div class="trust-metric">
+              <strong>1AM &amp; 2AM</strong>
+              <span>البرنامج الجديد كاملاً</span>
+            </div>
+            <div class="trust-metric">
+              <strong>UK / US</strong>
+              <span>نطق فوري لكل كلمة</span>
+            </div>
+            <div class="trust-metric">
+              <strong>100%</strong>
+              <span>مجاني وحفظ سحابي</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE PREVIEW MOCKUP -->
+        <div class="preview-stage">
+          <div class="preview-glow"></div>
+          <div class="preview-device">
+            <div class="preview-ribbon"><span></span><span></span><span></span><span></span></div>
+            <div class="preview-body">
+              <div class="preview-topbar">
+                <span class="preview-seq-pill">1st Year &bull; Sequence 1</span>
+                <span class="preview-stars">Stars: 12</span>
+              </div>
+              <div class="preview-title">Habits and Preferences</div>
+              <div class="preview-tabs">
+                <span>Lessons</span>
+                <span class="active">Words</span>
+                <span>Grammar</span>
+                <span>Read</span>
+                <span>Quiz</span>
+              </div>
+
+              <div class="preview-vocab-box">
+                <div>
+                  <div style="font-weight:800; font-size:0.96rem;">always</div>
+                  <div style="font-size:0.76rem; color:var(--text-muted);">every time (100%)</div>
+                  <div style="font-family:var(--font-ar); font-size:0.84rem; font-weight:700; color:var(--primary);">دائمًا — جرّب النطق الآن</div>
+                </div>
+                <button type="button" class="btn-listen" data-landing-speak="Always. She always wakes up early and brushes her teeth.">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  Listen
+                </button>
+              </div>
+
+              <div class="preview-quiz-box">
+                <div class="preview-quiz-q">She ___ to school every day.</div>
+                <div class="preview-answer-ok">&#10003; goes — Correct! (+1 Star)</div>
+                <div class="preview-explain">
+                  <strong>تصحيح ذكي:</strong> مع الضمير (She) في المضارع البسيط نضيف (es) للفعل (go) ليصبح (goes).
+                </div>
+              </div>
+
+              <div class="preview-focus-float">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="pulse-dot"></span>
+                  <span>وضع التركيز على الدراسة مُفعّل</span>
+                </div>
+                <span style="font-family:var(--font-en); background:rgba(255,255,255,0.14); padding:2px 9px; border-radius:99px;">25:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="landing-features" class="landing-section landing-section-alt">
+      <div class="landing-container">
+        <div class="landing-sec-head">
+          <span class="landing-sec-tag">لماذا DZ ENGLISH؟</span>
+          <h2>كل ما يحتاجه التلميذ للتفوق في مكان واحد</h2>
+          <p>جمعنا أدوات الفهم والحفظ والاستماع والتقييم الذكي في تجربة سلسة تعمل على الهاتف والحاسوب.</p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <h3>دروس منظمة حسب المحاور</h3>
+            <p>جميع محاور السنتين الأولى والثانية متوسط مرتبة بأرقام الصفحات مع تتبع الدروس المكتملة.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </div>
+            <h3>الاستماع والنطق السليم</h3>
+            <p>استمع لنطق كل كلمة ومثال ونص قرائي باللهجة البريطانية أو الأمريكية مع إمكانية إبطاء السرعة.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <h3>قواعد مبسطة ومفردات مترجمة</h3>
+            <p>شرح واضح للقواعد بالأمثلة التطبيقية، ومفردات مترجمة مع زر لإخفاء الترجمة واختبار الحفظ.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
+            <h3>اختبارات بتصحيح تربوي ذكي</h3>
+            <p>عند أي خطأ لا نكتفي بالتنبيه، بل نشرح لك القاعدة وسبب الخطأ وتُجمع أخطاؤك للمراجعة في النهاية.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>وضع التركيز على الدراسة</h3>
+            <p>شاشة كاملة ومؤقت دراسي ورمز سري لولي الأمر لرصد محاولات الخروج إلى الألعاب والفيديوهات.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <h3>نظام النجوم والحفظ السحابي</h3>
+            <p>اجمع النجوم مع كل درس واختبار، واحفظ تقدمك تلقائيًا على حسابك للعودة إليه من أي جهاز.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CURRICULUM OVERVIEW -->
+    <section id="landing-curriculum" class="landing-section">
+      <div class="landing-container">
+        <div class="landing-sec-head">
+          <span class="landing-sec-tag">البرنامج الدراسي</span>
+          <h2>تركيز كامل على المنهاج الجديد للسنتين 1AM و2AM</h2>
+          <p>محتوى موجه بدقة لمساعدة التلميذ على التحضير للفروض والاختبارات الفصلية بثقة.</p>
+        </div>
+
+        <div class="curriculum-grid">
+          <div class="curriculum-card yr-1am">
+            <div class="curriculum-head">
+              <h3>السنة الأولى متوسط</h3>
+              <span class="curriculum-code">1AM</span>
+            </div>
+            <ul class="curriculum-seq-list">
+              <li>
+                <strong>Sequence 1: Habits and Preferences</strong>
+                <span>العادات اليومية، ظروف التكرار، المضارع البسيط، والتفضيلات</span>
+              </li>
+              <li>
+                <strong>Sequence 2: School Life</strong>
+                <span>الحياة المدرسية، المضارع المستمر، قوانين المدرسة (must / mustn't)</span>
+              </li>
+              <li>
+                <strong>Sequence 3: Past Holidays and Trips</strong>
+                <span>العطل والرحلات السابقة، الماضي البسيط، ووسائل النقل</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="curriculum-card yr-2am">
+            <div class="curriculum-head">
+              <h3>السنة الثانية متوسط</h3>
+              <span class="curriculum-code">2AM</span>
+            </div>
+            <ul class="curriculum-seq-list">
+              <li>
+                <strong>Sequence 1: Teens' Past Experiences</strong>
+                <span>ذكريات المراهقين في المنزل والمدرسة، used to، وأدوات التسلسل الزمني</span>
+              </li>
+              <li>
+                <strong>Sequence 2: Health &amp; Healthy Lifestyle</strong>
+                <span>التغذية الصحية، النصيحة (should / shouldn't)، والكميات</span>
+              </li>
+              <li>
+                <strong>Sequence 3: Travels, Heritage &amp; Future Plans</strong>
+                <span>التراث الجزائري، المقارنة، والتخطيط للمستقبل (will / going to)</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDY MODE SPOTLIGHT -->
+    <section id="landing-focus" class="landing-section landing-section-alt">
+      <div class="landing-container">
+        <div class="spotlight-box">
+          <div>
+            <span class="landing-sec-tag" style="background:rgba(255,255,255,0.14); color:#E0E7FF;">ميزة حصرية للأولياء والتلاميذ</span>
+            <h2>دراسة مركّزة بدون تشتت الألعاب والفيديوهات</h2>
+            <p>
+              صممنا «وضع التركيز على الدراسة» لمساعدة التلميذ على إنهاء مراجعته بهدوء وانضباط، مع مكافآت تشجيعية بالنجوم عند الالتزام بالوقت.
+            </p>
+            <ul class="spotlight-checks">
+              <li><span>&#10003;</span> تفعيل ملء الشاشة لإخفاء المشتتات أثناء المراجعة</li>
+              <li><span>&#10003;</span> مؤقت دراسي مرن (15، 25، أو 45 دقيقة)</li>
+              <li><span>&#10003;</span> تنبيه فوري وعدّاد تشتت عند محاولة الخروج من التطبيق</li>
+              <li><span>&#10003;</span> إمكانية وضع رمز سري (PIN) لولي الأمر لإنهاء الجلسة</li>
+            </ul>
+          </div>
+
+          <div class="spotlight-card-mini">
+            <h4>تعلّم من أخطائك فورًا</h4>
+            <p>
+              كل سؤال في اختبارات DZ ENGLISH مرفق بشرح مبسط بالعربية يوضح لك القاعدة الصحيحة حتى لا تكرر نفس الخطأ في الامتحان.
+            </p>
+            <button type="button" class="btn-hero-primary" style="width:100%;" data-open-auth="register">جرّب المنصة مجانًا الآن</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="landing-steps" class="landing-section">
+      <div class="landing-container">
+        <div class="landing-sec-head">
+          <span class="landing-sec-tag">3 خطوات بسيطة</span>
+          <h2>ابدأ رحلتك في تعلم الإنجليزية خلال دقيقة</h2>
+        </div>
+
+        <div class="steps-grid" style="margin-bottom:44px;">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <h3>أنشئ حسابك المجاني</h3>
+            <p>سجّل عبر حساب Google بضغطة واحدة أو بالبريد الإلكتروني وكلمة مرور قوية وآمنة.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <h3>اختر مستواك (1AM أو 2AM)</h3>
+            <p>تصفح دروس المحور، استمع لنطق المفردات، وافهم القواعد بأمثلة واضحة.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <h3>تدرّب واجمع النجوم</h3>
+            <p>أنجز الاختبارات، راجع تصحيح أخطائك، وتابع تقدمك الدراسي خطوة بخطوة.</p>
+          </div>
+        </div>
+
+        <div class="landing-final-cta">
+          <h2>جاهز لرفع مستواك في اللغة الإنجليزية؟</h2>
+          <p>انضم الآن إلى منصة DZ ENGLISH المجانية وابدأ أول درس في منهاج 1AM أو 2AM فورًا.</p>
+          <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+            <button type="button" class="btn-hero-primary" data-open-auth="register">إنشاء حساب جديد</button>
+            <button type="button" class="btn-hero-secondary" data-open-auth="login">تسجيل الدخول</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <div class="landing-container">
+        <p>DZ ENGLISH &copy; 2026 &bull; منصة تعليمية تفاعلية مجانية لتلاميذ السنة الأولى والثانية متوسط في الجزائر</p>
+      </div>
+    </footer>
+  </div>
+
   <!-- MANDATORY AUTH GATE -->
   <div id="auth-gate" class="auth-gate">
     <div id="auth-loading" class="auth-loading">
@@ -21,6 +334,11 @@
     </div>
 
     <div id="auth-box" class="auth-card hidden">
+      <button id="back-to-landing-btn" type="button" class="auth-back-landing ar-inline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        <span>العودة للتعريف بالمنصة</span>
+      </button>
+
       <div class="auth-brand">
         <div class="brand-logo">DZ</div>
         <h2>DZ ENGLISH</h2>
@@ -620,10 +938,10 @@
     </div>
   </footer>
 
-  <script src="data/1am.js?v=5"></script>
-  <script src="data/2am.js?v=5"></script>
-  <script src="js/study-mode.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
-  <script type="module" src="js/firebase-auth.js?v=5"></script>
+  <script src="data/1am.js?v=6"></script>
+  <script src="data/2am.js?v=6"></script>
+  <script src="js/study-mode.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script type="module" src="js/firebase-auth.js?v=6"></script>
 </body>
 </html>
