@@ -9,19 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=3" />
-  <link rel="stylesheet" href="css/auth-admin.css?v=3" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/auth-admin.css?v=4" />
 </head>
 <body>
   <!-- MANDATORY AUTH GATE -->
   <div id="auth-gate" class="auth-gate">
-    <!-- Loading State -->
     <div id="auth-loading" class="auth-loading">
       <div class="spinner"></div>
       <p class="ar-text" style="text-align:center; font-weight:700;">جاري التحقق من الحساب...</p>
     </div>
 
-    <!-- Login / Register Card -->
     <div id="auth-box" class="auth-card hidden">
       <div class="auth-brand">
         <div class="brand-logo">DZ</div>
@@ -54,24 +52,30 @@
           <input id="login-email" type="email" class="auth-input" dir="ltr" placeholder="name@example.com" required />
         </div>
         <div class="field-group">
-          <label for="login-password">كلمة السر</label>
+          <label for="login-password">كلمة المرور</label>
           <div class="pwd-wrap">
-            <input id="login-password" type="password" class="auth-input" dir="ltr" placeholder="••••••••" required />
+            <input id="login-password" type="password" class="auth-input" dir="ltr" autocomplete="current-password" required />
             <button type="button" class="pwd-toggle" data-toggle-pwd="login-password">إظهار</button>
           </div>
         </div>
         <button id="login-submit-btn" type="submit" class="btn-primary auth-submit-btn ar-inline">دخول إلى المنصة</button>
         <div style="text-align:center;">
-          <button id="forgot-password-btn" type="button" class="link-btn">نسيت كلمة السر؟</button>
+          <button id="forgot-password-btn" type="button" class="link-btn">نسيت كلمة المرور؟</button>
         </div>
       </form>
 
       <!-- Register Form -->
       <form id="register-form" class="ar-text hidden">
         <div id="reg-error" class="auth-error hidden"></div>
-        <div class="field-group">
-          <label for="reg-name">الاسم الكامل للتلميذ</label>
-          <input id="reg-name" type="text" class="auth-input" placeholder="مثلاً: محمد أمين" required />
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="reg-first-name">الاسم</label>
+            <input id="reg-first-name" type="text" class="auth-input" required />
+          </div>
+          <div class="field-group">
+            <label for="reg-last-name">اللقب</label>
+            <input id="reg-last-name" type="text" class="auth-input" required />
+          </div>
         </div>
         <div class="field-group">
           <label for="reg-level">المستوى الدراسي</label>
@@ -85,14 +89,14 @@
           <input id="reg-email" type="email" class="auth-input" dir="ltr" placeholder="name@example.com" required />
         </div>
         <div class="field-group">
-          <label for="reg-password">كلمة سر قوية</label>
+          <label for="reg-password">كلمة المرور</label>
           <div class="pwd-wrap">
-            <input id="reg-password" type="password" class="auth-input" dir="ltr" placeholder="8 أحرف على الأقل مع أرقام ورموز" required />
+            <input id="reg-password" type="password" class="auth-input" dir="ltr" autocomplete="new-password" required />
             <button type="button" class="pwd-toggle" data-toggle-pwd="reg-password">إظهار</button>
           </div>
           <div class="pwd-strength-box">
             <div class="strength-bar-track"><div id="pwd-strength-fill" class="strength-bar-fill"></div></div>
-            <div id="pwd-strength-label" class="strength-label muted-text">قوة كلمة السر: بانتظار الإدخال</div>
+            <div id="pwd-strength-label" class="strength-label muted-text">قوة كلمة المرور: بانتظار الإدخال</div>
             <ul class="pwd-reqs">
               <li id="req-length">• 8 أحرف على الأقل</li>
               <li id="req-upper">• حرف كبير (A-Z)</li>
@@ -103,8 +107,8 @@
           </div>
         </div>
         <div class="field-group">
-          <label for="reg-confirm">تأكيد كلمة السر</label>
-          <input id="reg-confirm" type="password" class="auth-input" dir="ltr" placeholder="أعد كتابة كلمة السر" required />
+          <label for="reg-confirm">تأكيد كلمة المرور</label>
+          <input id="reg-confirm" type="password" class="auth-input" dir="ltr" autocomplete="new-password" required />
         </div>
         <button id="reg-submit-btn" type="submit" class="btn-primary auth-submit-btn ar-inline">إنشاء الحساب والدخول</button>
       </form>
@@ -180,8 +184,10 @@
         </div>
 
         <div id="user-menu-pill" class="user-menu-pill hidden">
-          <span id="user-avatar-letter" class="user-avatar-dot">U</span>
-          <span id="user-short-name" class="user-short-name">Student</span>
+          <button id="open-profile-btn" type="button" class="user-menu-trigger" title="تعديل الحساب والصورة">
+            <span id="user-avatar-box" class="user-avatar-dot">U</span>
+            <span id="user-short-name" class="user-short-name">Student</span>
+          </button>
           <button id="logout-btn" class="logout-mini-btn" title="تسجيل الخروج">خروج</button>
         </div>
       </div>
@@ -189,7 +195,6 @@
   </header>
 
   <main class="container main-content">
-    <!-- VIEW 1: HOME -->
     <section id="view-home" class="view active">
       <div class="hero-card">
         <div class="hero-badge ar-inline">المنهاج الجزائري الجديد 1AM &bull; 2AM</div>
@@ -267,7 +272,6 @@
       </div>
     </section>
 
-    <!-- VIEW 2: SEQUENCES LIST -->
     <section id="view-sequences" class="view hidden">
       <button id="back-to-home-btn" class="back-link">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -293,7 +297,6 @@
       <div id="sequences-list" class="sequences-list"></div>
     </section>
 
-    <!-- VIEW 3: SEQUENCE DETAIL -->
     <section id="view-detail" class="view hidden">
       <button id="back-to-sequences-btn" class="back-link">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -352,7 +355,6 @@
       <div id="tab-content" class="tab-content"></div>
     </section>
 
-    <!-- VIEW 4: ADMIN DASHBOARD (Hidden for students) -->
     <section id="view-admin" class="view hidden ar-text">
       <div class="admin-header-bar">
         <div>
@@ -398,6 +400,109 @@
       <div id="admin-users-list" class="admin-users-list"></div>
     </section>
   </main>
+
+  <!-- Profile / Account Settings Modal -->
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card ar-text" style="max-height:92vh; overflow-y:auto;">
+      <div class="modal-header">
+        <h3>إعدادات الحساب الشخصي</h3>
+        <button id="profile-modal-close" class="close-btn" aria-label="إغلاق">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="auth-tabs">
+          <button id="profile-tab-info" type="button" class="auth-tab active">الاسم والصورة</button>
+          <button id="profile-tab-security" type="button" class="auth-tab">الإيميل وكلمة المرور</button>
+        </div>
+
+        <!-- Panel 1: Personal Info & Photo -->
+        <div id="profile-panel-info">
+          <div id="profile-info-msg" class="hidden"></div>
+
+          <div class="profile-avatar-editor">
+            <div id="profile-avatar-preview" class="profile-avatar-preview">U</div>
+            <input id="profile-photo-input" type="file" accept="image/*" class="hidden" />
+            <div class="avatar-btn-row">
+              <button id="profile-pick-photo-btn" type="button" class="btn-primary btn-sm">اختيار / تغيير الصورة</button>
+              <button id="profile-remove-photo-btn" type="button" class="btn-outline-danger btn-sm">حذف الصورة</button>
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="profile-first-name">الاسم</label>
+              <input id="profile-first-name" type="text" class="auth-input" required />
+            </div>
+            <div class="field-group">
+              <label for="profile-last-name">اللقب</label>
+              <input id="profile-last-name" type="text" class="auth-input" required />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="profile-level">المستوى الدراسي</label>
+            <select id="profile-level" class="auth-input">
+              <option value="1am">السنة الأولى متوسط (1AM)</option>
+              <option value="2am">السنة الثانية متوسط (2AM)</option>
+            </select>
+          </div>
+
+          <button id="profile-save-info-btn" type="button" class="btn-primary auth-submit-btn ar-inline">حفظ الاسم والصورة</button>
+        </div>
+
+        <!-- Panel 2: Email & Password -->
+        <div id="profile-panel-security" class="hidden">
+          <div id="profile-sec-msg" class="hidden"></div>
+
+          <div class="profile-sec-block">
+            <div class="profile-sec-title">تعديل البريد الإلكتروني</div>
+            <p class="muted-text" style="font-size:0.82rem; margin-bottom:10px;">
+              البريد الحالي: <strong id="profile-current-email" dir="ltr"></strong>
+            </p>
+            <div class="field-group">
+              <label for="profile-new-email">البريد الإلكتروني الجديد</label>
+              <input id="profile-new-email" type="email" class="auth-input" dir="ltr" />
+            </div>
+            <div id="profile-email-cur-pwd-group" class="field-group">
+              <label for="profile-email-cur-pwd">كلمة المرور الحالية (للتأكيد)</label>
+              <div class="pwd-wrap">
+                <input id="profile-email-cur-pwd" type="password" class="auth-input" dir="ltr" autocomplete="current-password" />
+                <button type="button" class="pwd-toggle" data-toggle-pwd="profile-email-cur-pwd">إظهار</button>
+              </div>
+            </div>
+            <button id="profile-update-email-btn" type="button" class="btn-secondary auth-submit-btn ar-inline">إرسال رابط تأكيد وتحديث الإيميل</button>
+          </div>
+
+          <div class="profile-sec-block">
+            <div class="profile-sec-title">تغيير كلمة المرور</div>
+            <div id="profile-pwd-cur-group" class="field-group">
+              <label for="profile-pwd-current">كلمة المرور الحالية</label>
+              <div class="pwd-wrap">
+                <input id="profile-pwd-current" type="password" class="auth-input" dir="ltr" autocomplete="current-password" />
+                <button type="button" class="pwd-toggle" data-toggle-pwd="profile-pwd-current">إظهار</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="profile-pwd-new">كلمة المرور الجديدة</label>
+              <div class="pwd-wrap">
+                <input id="profile-pwd-new" type="password" class="auth-input" dir="ltr" autocomplete="new-password" />
+                <button type="button" class="pwd-toggle" data-toggle-pwd="profile-pwd-new">إظهار</button>
+              </div>
+              <div class="pwd-strength-box">
+                <div class="strength-bar-track"><div id="profile-pwd-strength-fill" class="strength-bar-fill"></div></div>
+                <div id="profile-pwd-strength-label" class="strength-label muted-text">قوة كلمة المرور الجديدة: بانتظار الإدخال</div>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="profile-pwd-confirm">تأكيد كلمة المرور الجديدة</label>
+              <input id="profile-pwd-confirm" type="password" class="auth-input" dir="ltr" autocomplete="new-password" />
+            </div>
+            <button id="profile-update-pwd-btn" type="button" class="btn-primary auth-submit-btn ar-inline">تحديث كلمة المرور</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Admin Edit User Modal -->
   <div id="admin-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
@@ -452,7 +557,7 @@
         </div>
         <div class="form-group">
           <label for="parent-pin-input">رمز سري لإنهاء الجلسة (اختياري - 4 أرقام):</label>
-          <input id="parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="مثلاً: 1234 (اتركه فارغاً بدون قفل)" class="pin-input" />
+          <input id="parent-pin-input" type="password" inputmode="numeric" maxlength="4" class="pin-input" />
         </div>
       </div>
       <div class="modal-footer">
@@ -481,10 +586,10 @@
     </div>
   </footer>
 
-  <script src="data/1am.js?v=3"></script>
-  <script src="data/2am.js?v=3"></script>
-  <script src="js/study-mode.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
-  <script type="module" src="js/firebase-auth.js?v=3"></script>
+  <script src="data/1am.js?v=4"></script>
+  <script src="data/2am.js?v=4"></script>
+  <script src="js/study-mode.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+  <script type="module" src="js/firebase-auth.js?v=4"></script>
 </body>
 </html>

@@ -1,14 +1,20 @@
 /* =========================================
-   DZ ENGLISH - Firebase Auth & Admin Panel
+   DZ ENGLISH - Firebase Auth, Profile & Admin
    ========================================= */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import {
   getAuth,
   GoogleAuthProvider,
+  EmailAuthProvider,
   signInWithPopup,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  updatePassword,
+  verifyBeforeUpdateEmail,
+  linkWithCredential,
   sendPasswordResetEmail,
   updateProfile,
   signOut,
@@ -46,10 +52,12 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
 let currentUser = null;
+let currentProfileData = null;
 let isCurrentUserAdmin = false;
 let unsubscribeUserDoc = null;
 let allUsersCache = [];
 let activeAdminFilter = "all";
+let pendingPhotoData = undefined; // undefined = unchanged, "" = removed, "data:image/..." = new photo
 
 const els = {
   gate: document.getElementById("auth-gate"),
@@ -65,7 +73,8 @@ const els = {
   loginError: document.getElementById("login-error"),
   loginSubmitBtn: document.getElementById("login-submit-btn"),
   forgotBtn: document.getElementById("forgot-password-btn"),
-  regName: document.getElementById("reg-name"),
+  regFirstName: document.getElementById("reg-first-name"),
+  regLastName: document.getElementById("reg-last-name"),
   regLevel: document.getElementById("reg-level"),
   regEmail: document.getElementById("reg-email"),
   regPwd: document.getElementById("reg-password"),
@@ -83,9 +92,42 @@ const els = {
   bannedLogoutBtn: document.getElementById("banned-logout-btn"),
   adminNavBtn: document.getElementById("admin-nav-btn"),
   userMenuPill: document.getElementById("user-menu-pill"),
-  userAvatarLetter: document.getElementById("user-avatar-letter"),
+  openProfileBtn: document.getElementById("open-profile-btn"),
+  userAvatarBox: document.getElementById("user-avatar-box"),
   userShortName: document.getElementById("user-short-name"),
   logoutBtn: document.getElementById("logout-btn"),
+
+  // Profile Modal
+  profileModal: document.getElementById("profile-modal"),
+  profileModalClose: document.getElementById("profile-modal-close"),
+  profileTabInfo: document.getElementById("profile-tab-info"),
+  profileTabSecurity: document.getElementById("profile-tab-security"),
+  profilePanelInfo: document.getElementById("profile-panel-info"),
+  profilePanelSecurity: document.getElementById("profile-panel-security"),
+  profileInfoMsg: document.getElementById("profile-info-msg"),
+  profileSecMsg: document.getElementById("profile-sec-msg"),
+  profileAvatarPreview: document.getElementById("profile-avatar-preview"),
+  profilePhotoInput: document.getElementById("profile-photo-input"),
+  profilePickPhotoBtn: document.getElementById("profile-pick-photo-btn"),
+  profileRemovePhotoBtn: document.getElementById("profile-remove-photo-btn"),
+  profileFirstName: document.getElementById("profile-first-name"),
+  profileLastName: document.getElementById("profile-last-name"),
+  profileLevel: document.getElementById("profile-level"),
+  profileSaveInfoBtn: document.getElementById("profile-save-info-btn"),
+  profileCurrentEmail: document.getElementById("profile-current-email"),
+  profileNewEmail: document.getElementById("profile-new-email"),
+  profileEmailCurPwdGroup: document.getElementById("profile-email-cur-pwd-group"),
+  profileEmailCurPwd: document.getElementById("profile-email-cur-pwd"),
+  profileUpdateEmailBtn: document.getElementById("profile-update-email-btn"),
+  profilePwdCurGroup: document.getElementById("profile-pwd-cur-group"),
+  profilePwdCurrent: document.getElementById("profile-pwd-current"),
+  profilePwdNew: document.getElementById("profile-pwd-new"),
+  profilePwdConfirm: document.getElementById("profile-pwd-confirm"),
+  profilePwdStrengthFill: document.getElementById("profile-pwd-strength-fill"),
+  profilePwdStrengthLabel: document.getElementById("profile-pwd-strength-label"),
+  profileUpdatePwdBtn: document.getElementById("profile-update-pwd-btn"),
+
+  // Admin
   adminBackBtn: document.getElementById("admin-back-btn"),
   adminRefreshBtn: document.getElementById("admin-refresh-btn"),
   adminSearchInput: document.getElementById("admin-search-input"),
@@ -115,30 +157,87 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-function showFormError(el, msg) {
-  el.textContent = msg;
-  el.classList.remove("hidden");
+function isSafePhotoUrl(url) {
+  return typeof url === "string" && (url.startsWith("data:image/") || url.startsWith("https://"));
 }
 
-function clearFormError(el) {
+function renderAvatarHtml(photoUrl, fallbackName) {
+  if (isSafePhotoUrl(photoUrl)) {
+    return `<img src="${escapeHtml(photoUrl)}" alt="Avatar" />`;
+  }
+  const letter = (fallbackName || "U").trim().charAt(0).toUpperCase() || "U";
+  return escapeHtml(letter);
+}
+
+function splitFullName(fullName) {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: "", lastName: "" };
+  if (parts.length === 1) return { firstName: parts[0], lastName: "" };
+  return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
+}
+
+function hasPasswordProvider(user) {
+  return Boolean(user?.providerData?.some((p) => p.providerId === "password"));
+}
+
+function showMsg(el, msg, isSuccess = false) {
+  el.textContent = msg;
+  el.className = isSuccess ? "auth-success" : "auth-error";
+}
+
+function clearMsg(el) {
   el.textContent = "";
-  el.classList.add("hidden");
+  el.className = "hidden";
 }
 
 function translateFirebaseError(err) {
   const code = err?.code || "";
-  if (code === "auth/email-already-in-use") return "هذا البريد الإلكتروني مسجل مسبقًا. جرّب تسجيل الدخول.";
+  if (code === "auth/email-already-in-use") return "هذا البريد الإلكتروني مستخدم بالفعل في حساب آخر.";
   if (code === "auth/invalid-email") return "صيغة البريد الإلكتروني غير صحيحة.";
   if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
-    return "البريد الإلكتروني أو كلمة السر غير صحيحة.";
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
   }
-  if (code === "auth/weak-password") return "كلمة السر ضعيفة جدًا. استخدم كلمة سر أقوى.";
+  if (code === "auth/weak-password") return "كلمة المرور ضعيفة جدًا. استخدم كلمة مرور أقوى.";
+  if (code === "auth/requires-recent-login") return "لأسباب أمنية، يرجى تسجيل الخروج ثم الدخول مجددًا والمحاولة.";
   if (code === "auth/too-many-requests") return "محاولات كثيرة متتالية. انتظر قليلاً ثم أعد المحاولة.";
-  if (code === "auth/popup-closed-by-user") return "تم إغلاق نافذة Google قبل إكمال تسجيل الدخول.";
+  if (code === "auth/popup-closed-by-user") return "تم إغلاق نافذة Google قبل إكمال العملية.";
   if (code === "auth/popup-blocked") return "المتصفح منع النافذة المنبثقة. اسمح بالنوافذ المنبثقة وأعد المحاولة.";
-  if (code === "auth/unauthorized-domain") return "نطاق الموقع غير مضاف في Authorized domains داخل إعدادات Firebase.";
-  if (code === "permission-denied") return "صلاحيات Firestore Rules تمنع العملية. تأكد من نشر القواعد الصحيحة.";
+  if (code === "auth/unauthorized-domain") return "نطاق الموقع غير مضاف في Authorized domains داخل Firebase.";
+  if (code === "permission-denied") return "صلاحيات Firestore Rules تمنع هذه العملية.";
   return err?.message || "حدث خطأ غير متوقع. حاول مجددًا.";
+}
+
+/* ---------- Image Compression for Free Avatar Storage ---------- */
+function compressAvatarFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("يرجى اختيار ملف صورة صالح (JPG / PNG / WebP)."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("ملف الصورة غير مدعوم."));
+      img.onload = () => {
+        const size = 180;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+        resolve(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 /* ---------- Strong Password Evaluation ---------- */
@@ -164,25 +263,43 @@ function updatePasswordMeter() {
   els.reqNumber.classList.toggle("met", checks.number);
   els.reqSpecial.classList.toggle("met", checks.special);
 
-  const pct = (score / 5) * 100;
-  els.strengthFill.style.width = `${pct}%`;
-
+  els.strengthFill.style.width = `${(score / 5) * 100}%`;
   if (!pwd) {
     els.strengthFill.style.backgroundColor = "transparent";
-    els.strengthLabel.textContent = "قوة كلمة السر: بانتظار الإدخال";
+    els.strengthLabel.textContent = "قوة كلمة المرور: بانتظار الإدخال";
   } else if (score <= 2) {
     els.strengthFill.style.backgroundColor = "#EF4444";
-    els.strengthLabel.textContent = "قوة كلمة السر: ضعيفة";
+    els.strengthLabel.textContent = "قوة كلمة المرور: ضعيفة";
   } else if (score <= 4) {
     els.strengthFill.style.backgroundColor = "#F59E0B";
-    els.strengthLabel.textContent = "قوة كلمة السر: متوسطة (أكمل الشروط المتبقية)";
+    els.strengthLabel.textContent = "قوة كلمة المرور: متوسطة (أكمل الشروط المتبقية)";
   } else {
     els.strengthFill.style.backgroundColor = "#10B981";
-    els.strengthLabel.textContent = "قوة كلمة السر: قوية وممتازة ✓";
+    els.strengthLabel.textContent = "قوة كلمة المرور: قوية وممتازة ✓";
+  }
+}
+
+function updateProfilePasswordMeter() {
+  const pwd = els.profilePwdNew.value;
+  const { score } = evaluatePassword(pwd);
+  els.profilePwdStrengthFill.style.width = `${(score / 5) * 100}%`;
+  if (!pwd) {
+    els.profilePwdStrengthFill.style.backgroundColor = "transparent";
+    els.profilePwdStrengthLabel.textContent = "قوة كلمة المرور الجديدة: بانتظار الإدخال";
+  } else if (score <= 2) {
+    els.profilePwdStrengthFill.style.backgroundColor = "#EF4444";
+    els.profilePwdStrengthLabel.textContent = "ضعيفة (يجب 8 أحرف + كبير + صغير + رقم + رمز)";
+  } else if (score <= 4) {
+    els.profilePwdStrengthFill.style.backgroundColor = "#F59E0B";
+    els.profilePwdStrengthLabel.textContent = "متوسطة (أكمل الشروط: كبير، صغير، رقم، رمز، 8 أحرف)";
+  } else {
+    els.profilePwdStrengthFill.style.backgroundColor = "#10B981";
+    els.profilePwdStrengthLabel.textContent = "كلمة مرور قوية وممتازة ✓";
   }
 }
 
 els.regPwd.addEventListener("input", updatePasswordMeter);
+els.profilePwdNew.addEventListener("input", updateProfilePasswordMeter);
 
 /* ---------- Toggle Password Visibility ---------- */
 document.querySelectorAll("[data-toggle-pwd]").forEach((btn) => {
@@ -202,8 +319,8 @@ function switchAuthTab(mode) {
   els.tabRegister.classList.toggle("active", !isLogin);
   els.loginForm.classList.toggle("hidden", !isLogin);
   els.registerForm.classList.toggle("hidden", isLogin);
-  clearFormError(els.loginError);
-  clearFormError(els.regError);
+  clearMsg(els.loginError);
+  clearMsg(els.regError);
 }
 
 els.tabLogin.addEventListener("click", () => switchAuthTab("login"));
@@ -217,11 +334,18 @@ async function ensureUserDocument(user, extraProfile = {}) {
 
   if (!snap.exists()) {
     const provider = user.providerData?.[0]?.providerId === "google.com" ? "google" : "email";
-    const displayName = extraProfile.displayName || user.displayName || (user.email ? user.email.split("@")[0] : "Student");
+    const split = splitFullName(user.displayName || (user.email ? user.email.split("@")[0] : "Student"));
+    const firstName = extraProfile.firstName ?? split.firstName;
+    const lastName = extraProfile.lastName ?? split.lastName;
+    const displayName = `${firstName} ${lastName}`.trim() || "Student";
+
     const newDoc = {
       uid: user.uid,
       email: (user.email || "").toLowerCase(),
+      firstName,
+      lastName,
       displayName,
+      photoData: user.photoURL || "",
       level: extraProfile.level || "1am",
       role: isAdmin ? "admin" : "student",
       status: "active",
@@ -239,9 +363,18 @@ async function ensureUserDocument(user, extraProfile = {}) {
 
   const existing = snap.data();
   if (existing.status === "active" || isAdmin) {
+    const patch = { lastLoginAt: serverTimestamp() };
+    const authEmail = (user.email || "").toLowerCase();
+    if (authEmail && existing.email !== authEmail) {
+      patch.email = authEmail;
+    }
     try {
-      await updateDoc(ref, { lastLoginAt: serverTimestamp() });
-    } catch (_) {}
+      await updateDoc(ref, patch);
+    } catch (_) {
+      try {
+        await updateDoc(ref, { lastLoginAt: serverTimestamp() });
+      } catch (__) {}
+    }
   }
   return existing;
 }
@@ -249,13 +382,13 @@ async function ensureUserDocument(user, extraProfile = {}) {
 /* ---------- Auth Actions ---------- */
 els.loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  clearFormError(els.loginError);
+  clearMsg(els.loginError);
   els.loginSubmitBtn.disabled = true;
   els.loginSubmitBtn.textContent = "جاري الدخول...";
   try {
     await signInWithEmailAndPassword(auth, els.loginEmail.value.trim(), els.loginPwd.value);
   } catch (err) {
-    showFormError(els.loginError, translateFirebaseError(err));
+    showMsg(els.loginError, translateFirebaseError(err));
   } finally {
     els.loginSubmitBtn.disabled = false;
     els.loginSubmitBtn.textContent = "دخول إلى المنصة";
@@ -264,25 +397,26 @@ els.loginForm.addEventListener("submit", async (e) => {
 
 els.registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  clearFormError(els.regError);
+  clearMsg(els.regError);
 
-  const name = els.regName.value.trim();
+  const firstName = els.regFirstName.value.trim();
+  const lastName = els.regLastName.value.trim();
+  const fullName = `${firstName} ${lastName}`.trim();
   const level = els.regLevel.value;
   const email = els.regEmail.value.trim();
   const pwd = els.regPwd.value;
   const confirmPwd = els.regConfirm.value;
 
-  if (name.length < 2) {
-    showFormError(els.regError, "يرجى كتابة الاسم الكامل بشكل صحيح.");
+  if (firstName.length < 2 || lastName.length < 2) {
+    showMsg(els.regError, "يرجى إدخال الاسم واللقب بشكل صحيح.");
     return;
   }
-  const pwdCheck = evaluatePassword(pwd);
-  if (!pwdCheck.isValid) {
-    showFormError(els.regError, "يجب أن تستوفي كلمة السر جميع شروط القوة الخمسة (8 أحرف، كبير، صغير، رقم، ورمز).");
+  if (!evaluatePassword(pwd).isValid) {
+    showMsg(els.regError, "يجب أن تستوفي كلمة المرور جميع شروط القوة الخمسة.");
     return;
   }
   if (pwd !== confirmPwd) {
-    showFormError(els.regError, "كلمتا السر غير متطابقتين.");
+    showMsg(els.regError, "كلمتا المرور غير متطابقتين.");
     return;
   }
 
@@ -290,11 +424,11 @@ els.registerForm.addEventListener("submit", async (e) => {
   els.regSubmitBtn.textContent = "جاري إنشاء الحساب...";
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, pwd);
-    await updateProfile(cred.user, { displayName: name });
-    await ensureUserDocument(cred.user, { displayName: name, level });
+    await updateProfile(cred.user, { displayName: fullName });
+    await ensureUserDocument(cred.user, { firstName, lastName, level });
     window.DZApp?.showToast("تم إنشاء حسابك بنجاح! أهلاً بك في DZ ENGLISH");
   } catch (err) {
-    showFormError(els.regError, translateFirebaseError(err));
+    showMsg(els.regError, translateFirebaseError(err));
   } finally {
     els.regSubmitBtn.disabled = false;
     els.regSubmitBtn.textContent = "إنشاء الحساب والدخول";
@@ -302,16 +436,16 @@ els.registerForm.addEventListener("submit", async (e) => {
 });
 
 els.googleBtn.addEventListener("click", async () => {
-  clearFormError(els.loginError);
-  clearFormError(els.regError);
+  clearMsg(els.loginError);
+  clearMsg(els.regError);
   els.googleBtn.disabled = true;
   try {
     const cred = await signInWithPopup(auth, googleProvider);
     await ensureUserDocument(cred.user);
   } catch (err) {
     const msg = translateFirebaseError(err);
-    showFormError(els.loginError, msg);
-    showFormError(els.regError, msg);
+    showMsg(els.loginError, msg);
+    showMsg(els.regError, msg);
   } finally {
     els.googleBtn.disabled = false;
   }
@@ -319,20 +453,21 @@ els.googleBtn.addEventListener("click", async () => {
 
 els.forgotBtn.addEventListener("click", async () => {
   const email = els.loginEmail.value.trim();
-  clearFormError(els.loginError);
+  clearMsg(els.loginError);
   if (!email) {
-    showFormError(els.loginError, "اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط على نسيت كلمة السر.");
+    showMsg(els.loginError, "اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط على نسيت كلمة المرور.");
     return;
   }
   try {
     await sendPasswordResetEmail(auth, email);
-    window.DZApp?.showToast("تم إرسال رابط إعادة تعيين كلمة السر إلى بريدك الإلكتروني.");
+    window.DZApp?.showToast("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.");
   } catch (err) {
-    showFormError(els.loginError, translateFirebaseError(err));
+    showMsg(els.loginError, translateFirebaseError(err));
   }
 });
 
 async function handleLogout() {
+  closeProfileModal();
   if (unsubscribeUserDoc) {
     unsubscribeUserDoc();
     unsubscribeUserDoc = null;
@@ -344,6 +479,217 @@ async function handleLogout() {
 els.logoutBtn.addEventListener("click", handleLogout);
 els.bannedLogoutBtn.addEventListener("click", handleLogout);
 
+/* =========================================
+   PROFILE / ACCOUNT SETTINGS LOGIC
+   ========================================= */
+function switchProfileTab(tab) {
+  const isInfo = tab === "info";
+  els.profileTabInfo.classList.toggle("active", isInfo);
+  els.profileTabSecurity.classList.toggle("active", !isInfo);
+  els.profilePanelInfo.classList.toggle("hidden", !isInfo);
+  els.profilePanelSecurity.classList.toggle("hidden", isInfo);
+  clearMsg(els.profileInfoMsg);
+  clearMsg(els.profileSecMsg);
+}
+
+els.profileTabInfo.addEventListener("click", () => switchProfileTab("info"));
+els.profileTabSecurity.addEventListener("click", () => switchProfileTab("security"));
+
+function openProfileModal() {
+  if (!currentUser) return;
+  pendingPhotoData = undefined;
+  clearMsg(els.profileInfoMsg);
+  clearMsg(els.profileSecMsg);
+
+  const data = currentProfileData || {};
+  const split = splitFullName(data.displayName || currentUser.displayName || "");
+  const firstName = data.firstName || split.firstName;
+  const lastName = data.lastName || split.lastName;
+  const photo = data.photoData || currentUser.photoURL || "";
+
+  els.profileFirstName.value = firstName;
+  els.profileLastName.value = lastName;
+  els.profileLevel.value = data.level === "2am" ? "2am" : "1am";
+  els.profileAvatarPreview.innerHTML = renderAvatarHtml(photo, `${firstName} ${lastName}`);
+  els.profilePhotoInput.value = "";
+
+  els.profileCurrentEmail.textContent = currentUser.email || "";
+  els.profileNewEmail.value = "";
+  els.profileEmailCurPwd.value = "";
+  els.profilePwdCurrent.value = "";
+  els.profilePwdNew.value = "";
+  els.profilePwdConfirm.value = "";
+  updateProfilePasswordMeter();
+
+  const hasPwd = hasPasswordProvider(currentUser);
+  els.profileEmailCurPwdGroup.classList.toggle("hidden", !hasPwd);
+  els.profilePwdCurGroup.classList.toggle("hidden", !hasPwd);
+  els.profileUpdatePwdBtn.textContent = hasPwd ? "تحديث كلمة المرور" : "إضافة كلمة مرور للحساب";
+
+  switchProfileTab("info");
+  els.profileModal.classList.remove("hidden");
+}
+
+function closeProfileModal() {
+  els.profileModal.classList.add("hidden");
+}
+
+els.openProfileBtn.addEventListener("click", openProfileModal);
+els.profileModalClose.addEventListener("click", closeProfileModal);
+els.profileModal.addEventListener("click", (e) => {
+  if (e.target === els.profileModal) closeProfileModal();
+});
+
+els.profilePickPhotoBtn.addEventListener("click", () => els.profilePhotoInput.click());
+
+els.profilePhotoInput.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  clearMsg(els.profileInfoMsg);
+  try {
+    const compressed = await compressAvatarFile(file);
+    pendingPhotoData = compressed;
+    els.profileAvatarPreview.innerHTML = renderAvatarHtml(compressed, els.profileFirstName.value);
+    showMsg(els.profileInfoMsg, "تم تجهيز الصورة بنجاح. اضغط «حفظ الاسم والصورة» لتأكيدها.", true);
+  } catch (err) {
+    showMsg(els.profileInfoMsg, err.message || "تعذر تحميل الصورة.");
+  }
+});
+
+els.profileRemovePhotoBtn.addEventListener("click", () => {
+  pendingPhotoData = "";
+  els.profilePhotoInput.value = "";
+  const full = `${els.profileFirstName.value} ${els.profileLastName.value}`.trim();
+  els.profileAvatarPreview.innerHTML = renderAvatarHtml("", full);
+  showMsg(els.profileInfoMsg, "سيتم حذف الصورة عند الضغط على «حفظ الاسم والصورة».", true);
+});
+
+els.profileSaveInfoBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  clearMsg(els.profileInfoMsg);
+
+  const firstName = els.profileFirstName.value.trim();
+  const lastName = els.profileLastName.value.trim();
+  const displayName = `${firstName} ${lastName}`.trim();
+  const level = els.profileLevel.value;
+
+  if (firstName.length < 2 || lastName.length < 2) {
+    showMsg(els.profileInfoMsg, "يرجى إدخال الاسم واللقب (حرفان على الأقل لكل خانة).");
+    return;
+  }
+
+  els.profileSaveInfoBtn.disabled = true;
+  els.profileSaveInfoBtn.textContent = "جاري الحفظ...";
+  try {
+    const payload = { firstName, lastName, displayName, level };
+    if (pendingPhotoData !== undefined) {
+      payload.photoData = pendingPhotoData;
+    }
+
+    await updateDoc(doc(db, "users", currentUser.uid), payload);
+    await updateProfile(currentUser, { displayName });
+    pendingPhotoData = undefined;
+    showMsg(els.profileInfoMsg, "تم حفظ التعديلات بنجاح ✓", true);
+    window.DZApp?.showToast("تم تحديث بيانات حسابك بنجاح.");
+  } catch (err) {
+    showMsg(els.profileInfoMsg, translateFirebaseError(err));
+  } finally {
+    els.profileSaveInfoBtn.disabled = false;
+    els.profileSaveInfoBtn.textContent = "حفظ الاسم والصورة";
+  }
+});
+
+async function reauthenticateActiveUser(passwordInput) {
+  if (hasPasswordProvider(currentUser)) {
+    if (!passwordInput) {
+      throw new Error("يرجى إدخال كلمة المرور الحالية للتأكيد.");
+    }
+    const cred = EmailAuthProvider.credential(currentUser.email, passwordInput);
+    await reauthenticateWithCredential(currentUser, cred);
+  } else {
+    await reauthenticateWithPopup(currentUser, googleProvider);
+  }
+}
+
+els.profileUpdateEmailBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  clearMsg(els.profileSecMsg);
+
+  const newEmail = els.profileNewEmail.value.trim().toLowerCase();
+  const curPwd = els.profileEmailCurPwd.value;
+
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+    showMsg(els.profileSecMsg, "يرجى إدخال بريد إلكتروني جديد صحيح.");
+    return;
+  }
+  if (newEmail === (currentUser.email || "").toLowerCase()) {
+    showMsg(els.profileSecMsg, "البريد الجديد مطابق لبريدك الحالي.");
+    return;
+  }
+
+  els.profileUpdateEmailBtn.disabled = true;
+  els.profileUpdateEmailBtn.textContent = "جاري الإرسال...";
+  try {
+    await reauthenticateActiveUser(curPwd);
+    await verifyBeforeUpdateEmail(currentUser, newEmail);
+    els.profileNewEmail.value = "";
+    els.profileEmailCurPwd.value = "";
+    showMsg(
+      els.profileSecMsg,
+      `تم إرسال رابط تأكيد إلى (${newEmail}). افتح بريدك الجديد واضغط على الرابط ليتم اعتماد الإيميل الجديد فورًا.`,
+      true
+    );
+    window.DZApp?.showToast("تم إرسال رابط تأكيد البريد الجديد.");
+  } catch (err) {
+    showMsg(els.profileSecMsg, translateFirebaseError(err));
+  } finally {
+    els.profileUpdateEmailBtn.disabled = false;
+    els.profileUpdateEmailBtn.textContent = "إرسال رابط تأكيد وتحديث الإيميل";
+  }
+});
+
+els.profileUpdatePwdBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  clearMsg(els.profileSecMsg);
+
+  const curPwd = els.profilePwdCurrent.value;
+  const newPwd = els.profilePwdNew.value;
+  const confirmPwd = els.profilePwdConfirm.value;
+  const hasPwd = hasPasswordProvider(currentUser);
+
+  if (!evaluatePassword(newPwd).isValid) {
+    showMsg(els.profileSecMsg, "كلمة المرور الجديدة يجب أن تحتوي على 8 أحرف، حرف كبير، حرف صغير، رقم، ورمز خاص.");
+    return;
+  }
+  if (newPwd !== confirmPwd) {
+    showMsg(els.profileSecMsg, "كلمتا المرور الجديدتان غير متطابقتين.");
+    return;
+  }
+
+  els.profileUpdatePwdBtn.disabled = true;
+  els.profileUpdatePwdBtn.textContent = "جاري التحديث...";
+  try {
+    await reauthenticateActiveUser(curPwd);
+    if (hasPwd) {
+      await updatePassword(currentUser, newPwd);
+    } else {
+      const emailCred = EmailAuthProvider.credential(currentUser.email, newPwd);
+      await linkWithCredential(currentUser, emailCred);
+    }
+    els.profilePwdCurrent.value = "";
+    els.profilePwdNew.value = "";
+    els.profilePwdConfirm.value = "";
+    updateProfilePasswordMeter();
+    showMsg(els.profileSecMsg, "تم تحديث كلمة المرور بنجاح ✓", true);
+    window.DZApp?.showToast("تم تحديث كلمة المرور بنجاح.");
+  } catch (err) {
+    showMsg(els.profileSecMsg, translateFirebaseError(err));
+  } finally {
+    els.profileUpdatePwdBtn.disabled = false;
+    els.profileUpdatePwdBtn.textContent = hasPasswordProvider(currentUser) ? "تحديث كلمة المرور" : "إضافة كلمة مرور للحساب";
+  }
+});
+
 /* ---------- Auth State Listener ---------- */
 onAuthStateChanged(auth, async (user) => {
   if (unsubscribeUserDoc) {
@@ -353,6 +699,7 @@ onAuthStateChanged(auth, async (user) => {
 
   currentUser = user;
   if (!user) {
+    currentProfileData = null;
     isCurrentUserAdmin = false;
     els.adminNavBtn.classList.add("hidden");
     els.userMenuPill.classList.add("hidden");
@@ -371,7 +718,7 @@ onAuthStateChanged(auth, async (user) => {
   } catch (err) {
     els.loading.classList.add("hidden");
     els.authBox.classList.remove("hidden");
-    showFormError(els.loginError, translateFirebaseError(err));
+    showMsg(els.loginError, translateFirebaseError(err));
     return;
   }
 
@@ -388,6 +735,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     const data = snap.data();
+    currentProfileData = data;
 
     if (data.status === "banned" && !isCurrentUserAdmin) {
       els.loading.classList.add("hidden");
@@ -399,14 +747,14 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
 
-    // Active User
     els.loading.classList.add("hidden");
     els.bannedBox.classList.add("hidden");
     els.authBox.classList.add("hidden");
     els.gate.classList.add("hidden");
 
     const displayName = data.displayName || user.displayName || "Student";
-    els.userAvatarLetter.textContent = displayName.trim().charAt(0).toUpperCase() || "U";
+    const photo = data.photoData || user.photoURL || "";
+    els.userAvatarBox.innerHTML = renderAvatarHtml(photo, displayName);
     els.userShortName.textContent = displayName;
     els.userMenuPill.classList.remove("hidden");
     els.adminNavBtn.classList.toggle("hidden", !isCurrentUserAdmin);
@@ -452,11 +800,7 @@ async function fetchAllUsers() {
   try {
     const snapshot = await getDocs(collection(db, "users"));
     allUsersCache = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-    allUsersCache.sort((a, b) => {
-      const ta = a.createdAt?.seconds || 0;
-      const tb = b.createdAt?.seconds || 0;
-      return tb - ta;
-    });
+    allUsersCache.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     updateAdminKPIs();
     renderAdminUsers();
   } catch (err) {
@@ -465,15 +809,10 @@ async function fetchAllUsers() {
 }
 
 function updateAdminKPIs() {
-  const total = allUsersCache.length;
-  const active = allUsersCache.filter((u) => u.status !== "banned").length;
-  const banned = allUsersCache.filter((u) => u.status === "banned").length;
-  const totalStars = allUsersCache.reduce((sum, u) => sum + (Number(u.stars) || 0), 0);
-
-  els.statTotal.textContent = String(total);
-  els.statActive.textContent = String(active);
-  els.statBanned.textContent = String(banned);
-  els.statStars.textContent = String(totalStars);
+  els.statTotal.textContent = String(allUsersCache.length);
+  els.statActive.textContent = String(allUsersCache.filter((u) => u.status !== "banned").length);
+  els.statBanned.textContent = String(allUsersCache.filter((u) => u.status === "banned").length);
+  els.statStars.textContent = String(allUsersCache.reduce((sum, u) => sum + (Number(u.stars) || 0), 0));
 }
 
 function renderAdminUsers() {
@@ -506,11 +845,14 @@ function renderAdminUsers() {
       return `
         <div class="admin-user-card ${isBanned ? "is-banned" : ""}">
           <div class="admin-user-top">
-            <div>
-              <div style="font-weight:800; font-size:1rem;">${escapeHtml(u.displayName || "بدون اسم")}</div>
-              <div style="font-size:0.84rem; color:var(--text-muted); direction:ltr; text-align:right;">${escapeHtml(u.email || "")}</div>
-              <div style="font-size:0.76rem; color:var(--text-muted); margin-top:3px;">
-                التسجيل: ${formatDate(u.createdAt)} &bull; آخر دخول: ${formatDate(u.lastLoginAt)} &bull; عبر: ${u.provider === "google" ? "Google" : "Email"}
+            <div class="admin-user-identity">
+              <div class="admin-user-avatar">${renderAvatarHtml(u.photoData, u.displayName)}</div>
+              <div>
+                <div style="font-weight:800; font-size:1rem;">${escapeHtml(u.displayName || "بدون اسم")}</div>
+                <div style="font-size:0.84rem; color:var(--text-muted); direction:ltr; text-align:right;">${escapeHtml(u.email || "")}</div>
+                <div style="font-size:0.76rem; color:var(--text-muted); margin-top:3px;">
+                  التسجيل: ${formatDate(u.createdAt)} &bull; آخر دخول: ${formatDate(u.lastLoginAt)} &bull; عبر: ${u.provider === "google" ? "Google" : "Email"}
+                </div>
               </div>
             </div>
             <div class="admin-user-meta">
@@ -567,7 +909,6 @@ els.adminFilterChips.forEach((chip) => {
   });
 });
 
-// Admin Card Actions
 els.adminUsersList.addEventListener("click", async (e) => {
   const banBtn = e.target.closest("[data-admin-ban]");
   if (banBtn) {
@@ -588,7 +929,7 @@ els.adminUsersList.addEventListener("click", async (e) => {
   const delBtn = e.target.closest("[data-admin-delete]");
   if (delBtn) {
     const uid = delBtn.dataset.adminDelete;
-    if (!window.confirm("هل أنت متأكد من حذف سجل هذا الحساب من قاعدة البيانات؟ (لحظره نهائيًا يُفضل زر حظر الحساب).")) return;
+    if (!window.confirm("هل أنت متأكد من حذف سجل هذا الحساب من قاعدة البيانات؟")) return;
     delBtn.disabled = true;
     try {
       await deleteDoc(doc(db, "users", uid));
@@ -614,7 +955,6 @@ els.adminUsersList.addEventListener("click", async (e) => {
   }
 });
 
-// Edit Modal Handlers
 function closeEditModal() {
   els.editModal.classList.add("hidden");
 }
@@ -667,4 +1007,4 @@ window.addEventListener("hashchange", () => {
   }
 });
 
-window.DZAuth = { syncProgress, openAdminDashboard };
+window.DZAuth = { syncProgress, openAdminDashboard, openProfileModal };
