@@ -777,3 +777,10 @@
 
   window.DZApp = { addStars, showToast, speakText };
 })();
+
+// Register Offline PWA Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
