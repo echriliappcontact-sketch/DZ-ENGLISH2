@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4F46E5" />
+  <title>DZ ENGLISH | 1AM & 2AM Interactive Platform</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="top-ribbon" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <div id="study-active-bar" class="study-active-bar hidden">
+    <div class="container study-bar-inner">
+      <div class="study-bar-status">
+        <span class="pulse-dot"></span>
+        <span class="ar-inline">وضع التركيز مُفعّل</span>
+        <span class="study-timer" id="study-timer-display">25:00</span>
+      </div>
+      <div class="study-bar-actions">
+        <span class="violations-badge" id="violations-badge" title="محاولات الخروج">
+          <span class="ar-inline">تشتت:</span> <strong id="violations-count">0</strong>
+        </span>
+        <button id="exit-study-btn" class="btn-study-exit ar-inline">إنهاء الجلسة</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="app-header">
+    <div class="container header-inner">
+      <button id="brand-home-btn" class="brand" aria-label="Go to Home">
+        <div class="brand-logo">DZ</div>
+        <div class="brand-text">
+          <span class="brand-title">DZ ENGLISH</span>
+          <span class="brand-sub">1AM &bull; 2AM Algeria</span>
+        </div>
+      </button>
+
+      <div class="header-actions">
+        <button id="open-study-modal-btn" class="icon-pill study-trigger" title="وضع التركيز على الدراسة">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span class="ar-inline hide-xs">وضع التركيز</span>
+        </button>
+
+        <button id="theme-toggle-btn" class="icon-btn" aria-label="تبديل المظهر" title="الوضع الليلي / النهاري">
+          <svg id="theme-icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg id="theme-icon-sun" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+
+        <div class="stars-pill" title="مجموع النجوم المكتسبة">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span>Stars: <strong id="total-stars">0</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="view-home" class="view active">
+      <div class="hero-card">
+        <div class="hero-badge ar-inline">المنهاج الجزائري الجديد 1AM &bull; 2AM</div>
+        <h1 class="hero-title">Master English <span class="gradient-text">Step by Step</span></h1>
+        <p class="hero-desc ar-text">
+          منصتك التفاعلية الشاملة لإتقان دروس، مفردات، قواعد، ونطق اللغة الإنجليزية للسنتين الأولى والثانية متوسط مع تصحيح ذكي للأخطاء ووضع تركيز خاص بالدراسة.
+        </p>
+
+        <div class="hero-stats">
+          <div class="stat-chip">
+            <span class="stat-num" id="stat-lessons-done">0</span>
+            <span class="stat-label ar-inline">درس مكتمل</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-num" id="stat-quizzes-done">0</span>
+            <span class="stat-label ar-inline">اختبار منجز</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-num" id="stat-stars-home">0</span>
+            <span class="stat-label ar-inline">نجمة مكتسبة</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <h2>Choose Your Level</h2>
+        <span class="ar-inline muted-text">اختر مستواك الدراسي</span>
+      </div>
+
+      <div class="levels-grid">
+        <button class="level-card level-1am" data-year="1am">
+          <div class="level-badge">1AM</div>
+          <div class="level-info">
+            <h3>1st Year Middle School</h3>
+            <p class="ar-text">السنة الأولى متوسط — المنهاج الجديد</p>
+            <div class="level-meta">
+              <span id="meta-1am-seq">3 Sequences</span>
+              <span>&bull;</span>
+              <span class="ar-inline">دروس، نطق، اختبارات</span>
+            </div>
+          </div>
+          <div class="level-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </button>
+
+        <button class="level-card level-2am" data-year="2am">
+          <div class="level-badge">2AM</div>
+          <div class="level-info">
+            <h3>2nd Year Middle School</h3>
+            <p class="ar-text">السنة الثانية متوسط — المنهاج الجديد</p>
+            <div class="level-meta">
+              <span id="meta-2am-seq">3 Sequences</span>
+              <span>&bull;</span>
+              <span class="ar-inline">دروس، نطق، اختبارات</span>
+            </div>
+          </div>
+          <div class="level-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </button>
+      </div>
+
+      <div class="focus-promo-card">
+        <div class="focus-promo-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <div class="focus-promo-body">
+          <h4 class="ar-text">وضع التركيز على الدراسة (Study Mode)</h4>
+          <p class="ar-text">فعّل وضع ملء الشاشة والمؤقت الدراسي مع قفل الولي لمنع التشتت وتنبيهك فورًا عند محاولة الخروج إلى تطبيقات أخرى.</p>
+        </div>
+        <button id="promo-study-btn" class="btn-primary ar-inline">تفعيل الآن</button>
+      </div>
+    </section>
+
+    <section id="view-sequences" class="view hidden">
+      <button id="back-to-home-btn" class="back-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Home</span>
+      </button>
+
+      <div class="page-header">
+        <div>
+          <h1 id="year-view-title">1st Year</h1>
+          <p class="subtitle">Choose a sequence &bull; <span class="ar-inline">اختر المحور الدراسي</span></p>
+        </div>
+        <div class="year-progress-box">
+          <div class="progress-text">
+            <span class="ar-inline">نسبة التقدم</span>
+            <strong id="year-progress-percent">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div id="year-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sequences-list" class="sequences-list"></div>
+    </section>
+
+    <section id="view-detail" class="view hidden">
+      <button id="back-to-sequences-btn" class="back-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span id="back-year-label">1st Year</span>
+      </button>
+
+      <div class="detail-header">
+        <span id="detail-seq-tag" class="seq-tag">Sequence 1</span>
+        <h1 id="detail-seq-title">Habits and Preferences</h1>
+        <p id="detail-seq-ar" class="ar-text muted-text"></p>
+      </div>
+
+      <nav class="tabs-bar" role="tablist" aria-label="Sequence sections">
+        <button class="tab-btn active" data-tab="lessons" role="tab">
+          <span>Lessons</span>
+          <small class="ar-inline">الدروس</small>
+        </button>
+        <button class="tab-btn" data-tab="words" role="tab">
+          <span>Words</span>
+          <small class="ar-inline">المفردات</small>
+        </button>
+        <button class="tab-btn" data-tab="grammar" role="tab">
+          <span>Grammar</span>
+          <small class="ar-inline">القواعد</small>
+        </button>
+        <button class="tab-btn" data-tab="read" role="tab">
+          <span>Read</span>
+          <small class="ar-inline">القراءة</small>
+        </button>
+        <button class="tab-btn" data-tab="quiz" role="tab">
+          <span>Quiz</span>
+          <small class="ar-inline">الاختبار</small>
+        </button>
+      </nav>
+
+      <div class="learning-toolbar">
+        <div class="toolbar-group">
+          <label class="tool-label ar-inline">اللهجة:</label>
+          <select id="accent-select" class="tool-select" aria-label="Speech Accent">
+            <option value="en-GB">British (UK)</option>
+            <option value="en-US">American (US)</option>
+          </select>
+
+          <label class="tool-label ar-inline">السرعة:</label>
+          <select id="speed-select" class="tool-select" aria-label="Speech Speed">
+            <option value="0.75">0.75x (بطيء)</option>
+            <option value="0.95" selected>1.0x (عادي)</option>
+          </select>
+        </div>
+
+        <button id="toggle-ar-btn" class="tool-toggle active" type="button">
+          <span class="ar-inline">الترجمة العربية: مفعّلة</span>
+        </button>
+      </div>
+
+      <div id="tab-content" class="tab-content"></div>
+    </section>
+  </main>
+
+  <div id="study-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="ar-text">إعداد وضع التركيز على الدراسة</h3>
+        <button id="close-study-modal-btn" class="close-btn" aria-label="إغلاق">&times;</button>
+      </div>
+
+      <div class="modal-body ar-text">
+        <p class="modal-desc">
+          عند التفعيل سيعمل التطبيق بملء الشاشة ويراقب أي محاولة للخروج نحو الألعاب أو الفيديوهات، مع إمكانية تعيين رمز سري لولي الأمر.
+        </p>
+
+        <div class="form-group">
+          <label>مدة جلسة الدراسة:</label>
+          <div class="duration-options">
+            <button type="button" class="duration-btn" data-mins="15">15 دقيقة</button>
+            <button type="button" class="duration-btn active" data-mins="25">25 دقيقة</button>
+            <button type="button" class="duration-btn" data-mins="45">45 دقيقة</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="parent-pin-input">رمز سري لإنهاء الجلسة (اختياري - 4 أرقام):</label>
+          <input id="parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="مثلاً: 1234 (اتركه فارغاً بدون قفل)" class="pin-input" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="cancel-study-btn" class="btn-secondary ar-inline">إلغاء</button>
+        <button id="start-study-btn" class="btn-primary ar-inline">ابدأ جلسة التركيز</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="focus-warning-overlay" class="warning-overlay hidden">
+    <div class="warning-card ar-text">
+      <div class="warning-icon">!</div>
+      <h3>انتبه! حاولت الخروج من الدراسة</h3>
+      <p>أنت الآن في <strong>وضع التركيز</strong>. أبقِ تركيزك على دروس اللغة الإنجليزية لتحقيق أفضل النتائج وجمع المزيد من النجوم.</p>
+      <p class="warning-meta">عدد مرات التشتت في هذه الجلسة: <strong id="overlay-violations-num">1</strong></p>
+      <button id="resume-study-btn" class="btn-primary">العودة إلى الدراسة الآن</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>DZ ENGLISH &copy; 2026 &bull; <span class="ar-inline">منصة تعليمية مجانية لتلاميذ 1AM و 2AM</span></p>
+    </div>
+  </footer>
+
+  <script src="data/1am.js"></script>
+  <script src="data/2am.js"></script>
+  <script src="js/study-mode.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
