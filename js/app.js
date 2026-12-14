@@ -5,7 +5,7 @@
 (function () {
   window.DZ_DATA = window.DZ_DATA || {};
 
-  const STORAGE_KEY = 'dz_english_state_v1';
+  const STORAGE_KEY = 'dz_english_prefs_v2';
 
   const defaultState = {
     stars: 0,
@@ -18,7 +18,8 @@
     speed: 0.95
   };
 
-  let appState = loadState();
+  let appState = loadPrefs();
+  let isApplyingCloud = false;
   let currentYearId = null;
   let currentSeqId = null;
   let currentTab = 'lessons';
@@ -31,7 +32,8 @@
     views: {
       home: document.getElementById('view-home'),
       sequences: document.getElementById('view-sequences'),
-      detail: document.getElementById('view-detail')
+      detail: document.getElementById('view-detail'),
+      admin: document.getElementById('view-admin')
     },
     brandHomeBtn: document.getElementById('brand-home-btn'),
     themeToggleBtn: document.getElementById('theme-toggle-btn'),
@@ -62,21 +64,70 @@
     toast: document.getElementById('toast')
   };
 
-  /* ---------- Storage & Helpers ---------- */
-
-  function loadState() {
+  function loadPrefs() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return { ...defaultState, ...saved };
+      return {
+        ...defaultState,
+        theme: saved.theme || 'light',
+        showArabic: typeof saved.showArabic === 'boolean' ? saved.showArabic : true,
+        accent: saved.accent || 'en-GB',
+        speed: saved.speed || 0.95
+      };
     } catch (_) {
       return { ...defaultState };
     }
   }
 
-  function saveState() {
+  function savePrefs() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        theme: appState.theme,
+        showArabic: appState.showArabic,
+        accent: appState.accent,
+        speed: appState.speed
+      }));
     } catch (_) {}
+  }
+
+  function getProgressSnapshot() {
+    return {
+      stars: Number(appState.stars) || 0,
+      completedLessons: [...appState.completedLessons],
+      completedQuizzes: [...appState.completedQuizzes],
+      rewardedQuestions: [...appState.rewardedQuestions]
+    };
+  }
+
+  function saveProgress() {
+    savePrefs();
+    if (!isApplyingCloud && window.DZAuth?.syncProgress) {
+      window.DZAuth.syncProgress(getProgressSnapshot());
+    }
+  }
+
+  function loadCloudProgress(cloudData) {
+    isApplyingCloud = true;
+    appState.stars = Number(cloudData?.stars) || 0;
+    appState.completedLessons = Array.isArray(cloudData?.completedLessons) ? [...cloudData.completedLessons] : [];
+    appState.completedQuizzes = Array.isArray(cloudData?.completedQuizzes) ? [...cloudData.completedQuizzes] : [];
+    appState.rewardedQuestions = Array.isArray(cloudData?.rewardedQuestions) ? [...cloudData.rewardedQuestions] : [];
+    updateGlobalStats();
+    if (!els.views.detail.classList.contains('hidden') && currentTab === 'lessons') {
+      renderCurrentTab();
+    }
+    isApplyingCloud = false;
+  }
+
+  function resetLocalSessionState() {
+    isApplyingCloud = true;
+    appState.stars = 0;
+    appState.completedLessons = [];
+    appState.completedQuizzes = [];
+    appState.rewardedQuestions = [];
+    updateGlobalStats();
+    showView('home');
+    isApplyingCloud = false;
   }
 
   function escapeHtml(str) {
@@ -94,17 +145,15 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.toast.classList.add('hidden');
-    }, 3000);
+    }, 3200);
   }
 
   function addStars(amount) {
     if (!amount || amount <= 0) return;
     appState.stars += amount;
-    saveState();
     updateGlobalStats();
+    saveProgress();
   }
-
-  /* ---------- Theme & Preferences ---------- */
 
   function applyTheme() {
     const isDark = appState.theme === 'dark';
@@ -131,8 +180,7 @@
     if (count2) els.meta2amSeq.textContent = `${count2} Sequences`;
   }
 
-  /* ---------- Speech / Pronunciation Engine ---------- */
-
+  /* ---------- Speech Engine ---------- */
   function loadVoices() {
     if (!('speechSynthesis' in window)) return;
     availableVoices = window.speechSynthesis.getVoices() || [];
@@ -158,7 +206,6 @@
       showToast('متصفحك لا يدعم ميزة النطق الصوتي تلقائيًا.');
       return;
     }
-
     const wasSameBtn = activeSpeakBtn && activeSpeakBtn === btnEl;
     stopSpeaking();
     if (wasSameBtn) return;
@@ -178,25 +225,22 @@
       activeSpeakBtn = btnEl;
       btnEl.classList.add('speaking');
     }
-
     utterance.onend = () => {
       if (btnEl) btnEl.classList.remove('speaking');
       if (activeSpeakBtn === btnEl) activeSpeakBtn = null;
     };
-
     utterance.onerror = () => {
       if (btnEl) btnEl.classList.remove('speaking');
       if (activeSpeakBtn === btnEl) activeSpeakBtn = null;
     };
-
     window.speechSynthesis.speak(utterance);
   }
 
   /* ---------- Navigation ---------- */
-
   function showView(viewKey) {
     stopSpeaking();
     Object.entries(els.views).forEach(([key, section]) => {
+      if (!section) return;
       section.classList.toggle('hidden', key !== viewKey);
       section.classList.toggle('active', key === viewKey);
     });
@@ -221,18 +265,12 @@
   function openYear(yearId) {
     currentYearId = yearId;
     const yearData = window.DZ_DATA[yearId];
-
     els.yearViewTitle.textContent = yearData?.title || (yearId === '1am' ? '1st Year (1AM)' : '2nd Year (2AM)');
 
     if (!yearData || !Array.isArray(yearData.sequences) || yearData.sequences.length === 0) {
       els.yearProgressPercent.textContent = '0%';
       els.yearProgressFill.style.width = '0%';
-      els.sequencesList.innerHTML = `
-        <div class="content-card ar-text" style="text-align:center; padding: 34px 20px;">
-          <h3 style="margin-bottom:8px;">المحرك جاهز تمامًا!</h3>
-          <p class="muted-text">لم يتم تعبئة دروس هذا المستوى بعد. نفّذ أوامر الخطوة الرابعة لإضافة كامل البرنامج الدراسي هنا.</p>
-        </div>
-      `;
+      els.sequencesList.innerHTML = `<div class="content-card ar-text" style="text-align:center;">لا توجد محاور مضافة بعد.</div>`;
       showView('sequences');
       return;
     }
@@ -289,13 +327,9 @@
   function setActiveTab(tabName) {
     stopSpeaking();
     currentTab = tabName;
-    els.tabBtns.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
-    });
+    els.tabBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabName));
     renderCurrentTab();
   }
-
-  /* ---------- Tab Renderers ---------- */
 
   function speakerIconSvg() {
     return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
@@ -304,7 +338,6 @@
   function renderCurrentTab() {
     const seq = getCurrentSequence();
     if (!seq) return;
-
     if (currentTab === 'lessons') renderLessonsTab(seq);
     else if (currentTab === 'words') renderWordsTab(seq);
     else if (currentTab === 'grammar') renderGrammarTab(seq);
@@ -338,15 +371,12 @@
                 </div>
                 <div class="lesson-right">
                   ${lesson.page ? `<span class="page-badge">${escapeHtml(lesson.page)}</span>` : ''}
-                  <button class="done-check-btn ${done ? 'completed' : ''}" data-lesson-toggle="${escapeHtml(lesson.id)}" title="تحديد كمكتمل">
-                    &#10003;
-                  </button>
+                  <button class="done-check-btn ${done ? 'completed' : ''}" data-lesson-toggle="${escapeHtml(lesson.id)}" title="تحديد كمكتمل">&#10003;</button>
                 </div>
               </div>
             `;
           })
           .join('');
-
         return `
           <div class="lesson-section-title">
             ${escapeHtml(sec.title)}
@@ -381,13 +411,10 @@
                 ${item.ar ? `<div class="vocab-ar ar-toggleable">${escapeHtml(item.ar)}</div>` : ''}
                 ${item.example ? `<div class="vocab-example">Example: ${escapeHtml(item.example)}</div>` : ''}
               </div>
-              <button class="btn-listen" data-speak="${escapeHtml(item.word)}">
-                ${speakerIconSvg()} Listen
-              </button>
+              <button class="btn-listen" data-speak="${escapeHtml(item.word)}">${speakerIconSvg()} Listen</button>
             </div>
           `)
           .join('');
-
         return `
           <div class="content-card">
             <div class="content-card-title">
@@ -399,7 +426,6 @@
         `;
       })
       .join('');
-
     els.tabContent.innerHTML = groupsHtml || `<div class="content-card ar-text">لا توجد مفردات مضافة بعد.</div>`;
   }
 
@@ -413,13 +439,10 @@
                 <strong>${escapeHtml(ex.en)}</strong>
                 ${ex.ar ? `<div class="ar-text ar-toggleable muted-text" style="font-size:0.84rem;">${escapeHtml(ex.ar)}</div>` : ''}
               </div>
-              <button class="btn-listen" style="padding:5px 11px; font-size:0.78rem;" data-speak="${escapeHtml(ex.en)}">
-                ${speakerIconSvg()} Listen
-              </button>
+              <button class="btn-listen" style="padding:5px 11px; font-size:0.78rem;" data-speak="${escapeHtml(ex.en)}">${speakerIconSvg()} Listen</button>
             </div>
           `)
           .join('');
-
         return `
           <div class="content-card">
             <div class="content-card-title">
@@ -434,7 +457,6 @@
         `;
       })
       .join('');
-
     els.tabContent.innerHTML = cardsHtml || `<div class="content-card ar-text">لا توجد قواعد مضافة بعد.</div>`;
   }
 
@@ -444,15 +466,10 @@
       els.tabContent.innerHTML = `<div class="content-card ar-text">لا يوجد نص قرائي بعد.</div>`;
       return;
     }
-
     const questionsHtml = (read.questions || [])
       .map((item, qIdx) => {
         const opts = item.options
-          .map((opt, optIdx) => `
-            <button class="quiz-option" data-read-q="${qIdx}" data-read-opt="${optIdx}">
-              ${escapeHtml(opt)}
-            </button>
-          `)
+          .map((opt, optIdx) => `<button class="quiz-option" data-read-q="${qIdx}" data-read-opt="${optIdx}">${escapeHtml(opt)}</button>`)
           .join('');
         return `
           <div class="content-card" id="read-q-card-${qIdx}">
@@ -472,9 +489,7 @@
         </div>
         <p class="reading-text">${escapeHtml(read.textEn)}</p>
         <div class="reading-controls">
-          <button class="btn-listen" data-speak="${escapeHtml(read.textEn)}">
-            ${speakerIconSvg()} Listen to the text
-          </button>
+          <button class="btn-listen" data-speak="${escapeHtml(read.textEn)}">${speakerIconSvg()} Listen to the text</button>
           <button class="btn-secondary" data-stop-speech="true">Stop Audio</button>
         </div>
         ${read.textAr ? `<div class="ar-box ar-text ar-toggleable" style="margin-top:14px;"><strong>الترجمة:</strong> ${escapeHtml(read.textAr)}</div>` : ''}
@@ -483,35 +498,22 @@
     `;
   }
 
-  /* ---------- Interactive Quiz Engine with Smart Correction ---------- */
-
   function initQuizTab(seq) {
     const questions = seq.quiz || [];
     if (questions.length === 0) {
       els.tabContent.innerHTML = `<div class="content-card ar-text">لا توجد أسئلة اختبار بعد.</div>`;
       return;
     }
-
-    quizRuntime = {
-      seqId: seq.id,
-      questions,
-      index: 0,
-      score: 0,
-      answered: false,
-      mistakes: []
-    };
+    quizRuntime = { seqId: seq.id, questions, index: 0, score: 0, answered: false, mistakes: [] };
     renderQuizQuestion();
   }
 
   function renderQuizQuestion() {
     const qr = quizRuntime;
     const qObj = qr.questions[qr.index];
-    const progressPct = Math.round(((qr.index) / qr.questions.length) * 100);
-
+    const progressPct = Math.round((qr.index / qr.questions.length) * 100);
     const optionsHtml = qObj.options
-      .map((opt, idx) => `
-        <button class="quiz-option" data-quiz-opt="${idx}">${escapeHtml(opt)}</button>
-      `)
+      .map((opt, idx) => `<button class="quiz-option" data-quiz-opt="${idx}">${escapeHtml(opt)}</button>`)
       .join('');
 
     els.tabContent.innerHTML = `
@@ -577,7 +579,6 @@
         ${escapeHtml(qObj.explanationAr || 'تأكد من مراجعة القاعدة في تبويب Grammar.')}
       </div>
     `;
-
     document.getElementById('quiz-next-wrap').classList.remove('hidden');
   }
 
@@ -589,8 +590,8 @@
 
     if (!appState.completedQuizzes.includes(quizKey)) {
       appState.completedQuizzes.push(quizKey);
-      saveState();
       updateGlobalStats();
+      saveProgress();
     }
 
     let messageAr = 'عمل رائع! أتقنت هذا المحور بامتياز.';
@@ -601,18 +602,14 @@
       ? `
         <div class="content-card ar-text">
           <h3 style="margin-bottom:12px; color:var(--danger);">مراجعة أخطائك للتعلم منها (${qr.mistakes.length})</h3>
-          ${qr.mistakes
-            .map(
-              (m) => `
-                <div style="padding:12px 0; border-bottom:1px dashed var(--border);">
-                  <div style="direction:ltr; text-align:left; font-weight:800; margin-bottom:4px;">${escapeHtml(m.q)}</div>
-                  <div style="font-size:0.88rem; color:var(--danger);">إجابتك: <strong dir="ltr">${escapeHtml(m.userAnswer)}</strong></div>
-                  <div style="font-size:0.88rem; color:var(--success);">الإجابة الصحيحة: <strong dir="ltr">${escapeHtml(m.correctAnswer)}</strong></div>
-                  <div class="ar-box" style="margin-top:6px;">${escapeHtml(m.explanationAr)}</div>
-                </div>
-              `
-            )
-            .join('')}
+          ${qr.mistakes.map((m) => `
+            <div style="padding:12px 0; border-bottom:1px dashed var(--border);">
+              <div style="direction:ltr; text-align:left; font-weight:800; margin-bottom:4px;">${escapeHtml(m.q)}</div>
+              <div style="font-size:0.88rem; color:var(--danger);">إجابتك: <strong dir="ltr">${escapeHtml(m.userAnswer)}</strong></div>
+              <div style="font-size:0.88rem; color:var(--success);">الإجابة الصحيحة: <strong dir="ltr">${escapeHtml(m.correctAnswer)}</strong></div>
+              <div class="ar-box" style="margin-top:6px;">${escapeHtml(m.explanationAr)}</div>
+            </div>
+          `).join('')}
         </div>
       `
       : '';
@@ -631,62 +628,39 @@
     `;
   }
 
-  /* ---------- Event Delegation & Listeners ---------- */
-
+  /* ---------- Listeners ---------- */
   els.brandHomeBtn.addEventListener('click', () => showView('home'));
   els.backToHomeBtn.addEventListener('click', () => showView('home'));
   els.backToSequencesBtn.addEventListener('click', () => openYear(currentYearId));
 
-  els.levelCards.forEach((card) => {
-    card.addEventListener('click', () => openYear(card.dataset.year));
-  });
-
+  els.levelCards.forEach((card) => card.addEventListener('click', () => openYear(card.dataset.year)));
   els.sequencesList.addEventListener('click', (e) => {
     const card = e.target.closest('.sequence-card');
     if (card) openSequence(card.dataset.seqId);
   });
-
-  els.tabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
-  });
+  els.tabBtns.forEach((btn) => btn.addEventListener('click', () => setActiveTab(btn.dataset.tab)));
 
   els.themeToggleBtn.addEventListener('click', () => {
     appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-    saveState();
+    savePrefs();
     applyTheme();
   });
 
   els.toggleArBtn.addEventListener('click', () => {
     appState.showArabic = !appState.showArabic;
-    saveState();
+    savePrefs();
     applyArabicVisibility();
   });
 
   els.accentSelect.value = appState.accent;
   els.speedSelect.value = String(appState.speed);
+  els.accentSelect.addEventListener('change', (e) => { appState.accent = e.target.value; savePrefs(); });
+  els.speedSelect.addEventListener('change', (e) => { appState.speed = Number(e.target.value); savePrefs(); });
 
-  els.accentSelect.addEventListener('change', (e) => {
-    appState.accent = e.target.value;
-    saveState();
-  });
-
-  els.speedSelect.addEventListener('change', (e) => {
-    appState.speed = Number(e.target.value);
-    saveState();
-  });
-
-  // Delegated interactions inside dynamic tab content
   els.tabContent.addEventListener('click', (e) => {
     const speakBtn = e.target.closest('[data-speak]');
-    if (speakBtn) {
-      speakText(speakBtn.dataset.speak, speakBtn);
-      return;
-    }
-
-    if (e.target.closest('[data-stop-speech]')) {
-      stopSpeaking();
-      return;
-    }
+    if (speakBtn) { speakText(speakBtn.dataset.speak, speakBtn); return; }
+    if (e.target.closest('[data-stop-speech]')) { stopSpeaking(); return; }
 
     const lessonBtn = e.target.closest('[data-lesson-toggle]');
     if (lessonBtn) {
@@ -700,13 +674,12 @@
       } else {
         appState.completedLessons.splice(idx, 1);
         lessonBtn.classList.remove('completed');
-        saveState();
         updateGlobalStats();
+        saveProgress();
       }
       return;
     }
 
-    // Reading Comprehension Question
     const readOptBtn = e.target.closest('[data-read-opt]');
     if (readOptBtn) {
       const qIdx = Number(readOptBtn.dataset.readQ);
@@ -734,51 +707,41 @@
       const fb = document.getElementById(`read-feedback-${qIdx}`);
       fb.className = `feedback-box ${isCorrect ? 'is-correct' : 'is-wrong'}`;
       fb.innerHTML = `
-        <div class="feedback-title">
-          ${isCorrect ? '&#10003; Correct!' : `&#10007; Incorrect — Correct answer: "${escapeHtml(qObj.options[qObj.correctIndex])}"`}
-        </div>
+        <div class="feedback-title">${isCorrect ? '&#10003; Correct!' : `&#10007; Incorrect — Correct answer: "${escapeHtml(qObj.options[qObj.correctIndex])}"`}</div>
         <div class="feedback-explain ar-text">${escapeHtml(qObj.explanationAr || '')}</div>
       `;
       return;
     }
 
-    // Quiz Option
     const quizOptBtn = e.target.closest('[data-quiz-opt]');
-    if (quizOptBtn) {
-      handleQuizAnswer(Number(quizOptBtn.dataset.quizOpt));
-      return;
-    }
+    if (quizOptBtn) { handleQuizAnswer(Number(quizOptBtn.dataset.quizOpt)); return; }
 
     if (e.target.closest('#quiz-next-btn')) {
       quizRuntime.index += 1;
       quizRuntime.answered = false;
-      if (quizRuntime.index < quizRuntime.questions.length) {
-        renderQuizQuestion();
-      } else {
-        renderQuizSummary();
-      }
+      if (quizRuntime.index < quizRuntime.questions.length) renderQuizQuestion();
+      else renderQuizSummary();
       return;
     }
-
-    if (e.target.closest('#retry-quiz-btn')) {
-      initQuizTab(getCurrentSequence());
-      return;
-    }
-
-    if (e.target.closest('#goto-grammar-btn')) {
-      setActiveTab('grammar');
-    }
+    if (e.target.closest('#retry-quiz-btn')) { initQuizTab(getCurrentSequence()); return; }
+    if (e.target.closest('#goto-grammar-btn')) { setActiveTab('grammar'); }
   });
 
-  /* ---------- Init ---------- */
   applyTheme();
   applyArabicVisibility();
   updateGlobalStats();
 
-  window.DZApp = { addStars, showToast, speakText };
+  window.DZApp = {
+    addStars,
+    showToast,
+    speakText,
+    showView,
+    loadCloudProgress,
+    resetLocalSessionState,
+    getProgressSnapshot
+  };
 })();
 
-// Register Offline PWA Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

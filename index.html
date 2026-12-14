@@ -9,9 +9,118 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/auth-admin.css?v=3" />
 </head>
 <body>
+  <!-- MANDATORY AUTH GATE -->
+  <div id="auth-gate" class="auth-gate">
+    <!-- Loading State -->
+    <div id="auth-loading" class="auth-loading">
+      <div class="spinner"></div>
+      <p class="ar-text" style="text-align:center; font-weight:700;">جاري التحقق من الحساب...</p>
+    </div>
+
+    <!-- Login / Register Card -->
+    <div id="auth-box" class="auth-card hidden">
+      <div class="auth-brand">
+        <div class="brand-logo">DZ</div>
+        <h2>DZ ENGLISH</h2>
+        <p class="ar-text" style="text-align:center;">سجّل دخولك للوصول إلى دروس السنة الأولى والثانية متوسط وحفظ نجومك</p>
+      </div>
+
+      <button id="google-signin-btn" type="button" class="btn-google">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>المتابعة عبر حساب Google</span>
+      </button>
+
+      <div class="auth-divider">أو عبر البريد الإلكتروني</div>
+
+      <div class="auth-tabs">
+        <button id="auth-tab-login" type="button" class="auth-tab active">تسجيل الدخول</button>
+        <button id="auth-tab-register" type="button" class="auth-tab">إنشاء حساب جديد</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="ar-text">
+        <div id="login-error" class="auth-error hidden"></div>
+        <div class="field-group">
+          <label for="login-email">البريد الإلكتروني</label>
+          <input id="login-email" type="email" class="auth-input" dir="ltr" placeholder="name@example.com" required />
+        </div>
+        <div class="field-group">
+          <label for="login-password">كلمة السر</label>
+          <div class="pwd-wrap">
+            <input id="login-password" type="password" class="auth-input" dir="ltr" placeholder="••••••••" required />
+            <button type="button" class="pwd-toggle" data-toggle-pwd="login-password">إظهار</button>
+          </div>
+        </div>
+        <button id="login-submit-btn" type="submit" class="btn-primary auth-submit-btn ar-inline">دخول إلى المنصة</button>
+        <div style="text-align:center;">
+          <button id="forgot-password-btn" type="button" class="link-btn">نسيت كلمة السر؟</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="ar-text hidden">
+        <div id="reg-error" class="auth-error hidden"></div>
+        <div class="field-group">
+          <label for="reg-name">الاسم الكامل للتلميذ</label>
+          <input id="reg-name" type="text" class="auth-input" placeholder="مثلاً: محمد أمين" required />
+        </div>
+        <div class="field-group">
+          <label for="reg-level">المستوى الدراسي</label>
+          <select id="reg-level" class="auth-input">
+            <option value="1am">السنة الأولى متوسط (1AM)</option>
+            <option value="2am">السنة الثانية متوسط (2AM)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="reg-email">البريد الإلكتروني</label>
+          <input id="reg-email" type="email" class="auth-input" dir="ltr" placeholder="name@example.com" required />
+        </div>
+        <div class="field-group">
+          <label for="reg-password">كلمة سر قوية</label>
+          <div class="pwd-wrap">
+            <input id="reg-password" type="password" class="auth-input" dir="ltr" placeholder="8 أحرف على الأقل مع أرقام ورموز" required />
+            <button type="button" class="pwd-toggle" data-toggle-pwd="reg-password">إظهار</button>
+          </div>
+          <div class="pwd-strength-box">
+            <div class="strength-bar-track"><div id="pwd-strength-fill" class="strength-bar-fill"></div></div>
+            <div id="pwd-strength-label" class="strength-label muted-text">قوة كلمة السر: بانتظار الإدخال</div>
+            <ul class="pwd-reqs">
+              <li id="req-length">• 8 أحرف على الأقل</li>
+              <li id="req-upper">• حرف كبير (A-Z)</li>
+              <li id="req-lower">• حرف صغير (a-z)</li>
+              <li id="req-number">• رقم واحد (0-9)</li>
+              <li id="req-special">• رمز خاص (!@#$...)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="reg-confirm">تأكيد كلمة السر</label>
+          <input id="reg-confirm" type="password" class="auth-input" dir="ltr" placeholder="أعد كتابة كلمة السر" required />
+        </div>
+        <button id="reg-submit-btn" type="submit" class="btn-primary auth-submit-btn ar-inline">إنشاء الحساب والدخول</button>
+      </form>
+    </div>
+
+    <!-- Banned Account Screen -->
+    <div id="banned-box" class="auth-card ar-text hidden" style="text-align:center;">
+      <div class="warning-icon">!</div>
+      <h2 style="color:var(--danger); margin-bottom:8px;">تم تقييد هذا الحساب</h2>
+      <p class="muted-text" style="text-align:center; margin-bottom:18px;">
+        تم إيقاف وصولك إلى منصة DZ ENGLISH مؤقتًا من طرف الإدارة. للاستفسار يرجى التواصل مع مشرف المنصة.
+      </p>
+      <button id="banned-logout-btn" type="button" class="btn-secondary ar-inline">تسجيل الخروج</button>
+    </div>
+  </div>
+
   <div class="top-ribbon" aria-hidden="true">
     <span></span><span></span><span></span><span></span>
   </div>
@@ -43,6 +152,10 @@
       </button>
 
       <div class="header-actions">
+        <button id="admin-nav-btn" class="admin-nav-btn hidden" title="لوحة تحكم الأدمن">
+          <span>لوحة الأدمن</span>
+        </button>
+
         <button id="open-study-modal-btn" class="icon-pill study-trigger" title="وضع التركيز على الدراسة">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -63,13 +176,20 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
           </svg>
-          <span>Stars: <strong id="total-stars">0</strong></span>
+          <span><strong id="total-stars">0</strong></span>
+        </div>
+
+        <div id="user-menu-pill" class="user-menu-pill hidden">
+          <span id="user-avatar-letter" class="user-avatar-dot">U</span>
+          <span id="user-short-name" class="user-short-name">Student</span>
+          <button id="logout-btn" class="logout-mini-btn" title="تسجيل الخروج">خروج</button>
         </div>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
+    <!-- VIEW 1: HOME -->
     <section id="view-home" class="view active">
       <div class="hero-card">
         <div class="hero-badge ar-inline">المنهاج الجزائري الجديد 1AM &bull; 2AM</div>
@@ -147,6 +267,7 @@
       </div>
     </section>
 
+    <!-- VIEW 2: SEQUENCES LIST -->
     <section id="view-sequences" class="view hidden">
       <button id="back-to-home-btn" class="back-link">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -172,6 +293,7 @@
       <div id="sequences-list" class="sequences-list"></div>
     </section>
 
+    <!-- VIEW 3: SEQUENCE DETAIL -->
     <section id="view-detail" class="view hidden">
       <button id="back-to-sequences-btn" class="back-link">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -229,20 +351,97 @@
 
       <div id="tab-content" class="tab-content"></div>
     </section>
+
+    <!-- VIEW 4: ADMIN DASHBOARD (Hidden for students) -->
+    <section id="view-admin" class="view hidden ar-text">
+      <div class="admin-header-bar">
+        <div>
+          <h1 style="font-size:1.55rem; font-weight:800;">لوحة تحكم الأدمن — DZ ENGLISH</h1>
+          <p class="muted-text" style="font-size:0.88rem;">إدارة الحسابات المسجلة، الحظر، وتعديل التقدم والنجوم</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="admin-refresh-btn" class="btn-secondary ar-inline">تحديث القائمة</button>
+          <button id="admin-back-btn" class="btn-primary ar-inline">العودة للمنصة</button>
+        </div>
+      </div>
+
+      <div class="admin-kpi-grid">
+        <div class="kpi-card">
+          <div id="admin-stat-total" class="kpi-value">0</div>
+          <div class="kpi-label">إجمالي الحسابات</div>
+        </div>
+        <div class="kpi-card">
+          <div id="admin-stat-active" class="kpi-value success">0</div>
+          <div class="kpi-label">حسابات نشطة</div>
+        </div>
+        <div class="kpi-card">
+          <div id="admin-stat-banned" class="kpi-value danger">0</div>
+          <div class="kpi-label">حسابات محظورة</div>
+        </div>
+        <div class="kpi-card">
+          <div id="admin-stat-stars" class="kpi-value gold">0</div>
+          <div class="kpi-label">مجموع النجوم</div>
+        </div>
+      </div>
+
+      <div class="admin-controls-bar">
+        <input id="admin-search-input" type="search" class="auth-input" placeholder="ابحث بالاسم أو البريد الإلكتروني..." />
+        <div class="admin-filter-chips">
+          <button type="button" class="filter-chip active" data-admin-filter="all">الكل</button>
+          <button type="button" class="filter-chip" data-admin-filter="1am">1AM</button>
+          <button type="button" class="filter-chip" data-admin-filter="2am">2AM</button>
+          <button type="button" class="filter-chip" data-admin-filter="active">نشط</button>
+          <button type="button" class="filter-chip" data-admin-filter="banned">محظور</button>
+        </div>
+      </div>
+
+      <div id="admin-users-list" class="admin-users-list"></div>
+    </section>
   </main>
 
+  <!-- Admin Edit User Modal -->
+  <div id="admin-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card ar-text">
+      <div class="modal-header">
+        <h3>تعديل حساب التلميذ</h3>
+        <button id="admin-edit-close" class="close-btn" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="admin-edit-uid" />
+        <p id="admin-edit-user-label" style="font-weight:800; margin-bottom:14px; color:var(--primary);"></p>
+        <div class="field-group">
+          <label for="admin-edit-stars">رصيد النجوم (Stars):</label>
+          <input id="admin-edit-stars" type="number" min="0" class="auth-input" dir="ltr" />
+        </div>
+        <div class="field-group">
+          <label for="admin-edit-level">المستوى الدراسي:</label>
+          <select id="admin-edit-level" class="auth-input">
+            <option value="1am">1AM — السنة الأولى متوسط</option>
+            <option value="2am">2AM — السنة الثانية متوسط</option>
+          </select>
+        </div>
+        <button id="admin-reset-progress-btn" type="button" class="btn-outline-danger btn-sm" style="margin-top:6px;">
+          تصفير الدروس والاختبارات المكتملة
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button id="admin-edit-cancel" type="button" class="btn-secondary ar-inline">إلغاء</button>
+        <button id="admin-edit-save" type="button" class="btn-primary ar-inline">حفظ التغييرات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Study Mode Setup Modal -->
   <div id="study-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="ar-text">إعداد وضع التركيز على الدراسة</h3>
         <button id="close-study-modal-btn" class="close-btn" aria-label="إغلاق">&times;</button>
       </div>
-
       <div class="modal-body ar-text">
         <p class="modal-desc">
           عند التفعيل سيعمل التطبيق بملء الشاشة ويراقب أي محاولة للخروج نحو الألعاب أو الفيديوهات، مع إمكانية تعيين رمز سري لولي الأمر.
         </p>
-
         <div class="form-group">
           <label>مدة جلسة الدراسة:</label>
           <div class="duration-options">
@@ -251,13 +450,11 @@
             <button type="button" class="duration-btn" data-mins="45">45 دقيقة</button>
           </div>
         </div>
-
         <div class="form-group">
           <label for="parent-pin-input">رمز سري لإنهاء الجلسة (اختياري - 4 أرقام):</label>
           <input id="parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="مثلاً: 1234 (اتركه فارغاً بدون قفل)" class="pin-input" />
         </div>
       </div>
-
       <div class="modal-footer">
         <button id="cancel-study-btn" class="btn-secondary ar-inline">إلغاء</button>
         <button id="start-study-btn" class="btn-primary ar-inline">ابدأ جلسة التركيز</button>
@@ -265,6 +462,7 @@
     </div>
   </div>
 
+  <!-- Study Mode Distraction Warning Overlay -->
   <div id="focus-warning-overlay" class="warning-overlay hidden">
     <div class="warning-card ar-text">
       <div class="warning-icon">!</div>
@@ -283,9 +481,10 @@
     </div>
   </footer>
 
-  <script src="data/1am.js?v=2"></script>
-  <script src="data/2am.js?v=2"></script>
-  <script src="js/study-mode.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="data/1am.js?v=3"></script>
+  <script src="data/2am.js?v=3"></script>
+  <script src="js/study-mode.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+  <script type="module" src="js/firebase-auth.js?v=3"></script>
 </body>
 </html>

@@ -1,13 +1,15 @@
-const CACHE_NAME = 'dz-english-v2';
+const CACHE_NAME = 'dz-english-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css',
-  './js/study-mode.js?v=2',
-  './js/app.js?v=2',
-  './data/1am.js?v=2',
-  './data/2am.js?v=2'
+  './css/style.css?v=3',
+  './css/auth-admin.css?v=3',
+  './js/study-mode.js?v=3',
+  './js/app.js?v=3',
+  './js/firebase-auth.js?v=3',
+  './data/1am.js?v=3',
+  './data/2am.js?v=3'
 ];
 
 self.addEventListener('install', (event) => {
@@ -26,6 +28,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
