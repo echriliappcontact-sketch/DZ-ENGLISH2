@@ -1,13 +1,13 @@
-const CACHE_NAME = 'dz-english-v1';
+const CACHE_NAME = 'dz-english-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
-  './js/study-mode.js',
-  './js/app.js',
-  './data/1am.js',
-  './data/2am.js'
+  './js/study-mode.js?v=2',
+  './js/app.js?v=2',
+  './data/1am.js?v=2',
+  './data/2am.js?v=2'
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,17 +27,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
